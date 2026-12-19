@@ -20,7 +20,7 @@ import com.turnstile.backend.domain.user.repository.UserRepository;
 import com.turnstile.backend.global.common.SeatCacheKeys;
 import com.turnstile.backend.global.exception.ErrorCode;
 import com.turnstile.backend.global.exception.TurnstileException;
-import jakarta.persistence.EntityManager;
+import com.turnstile.backend.domain.concert.mapper.SeatMapper;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -63,7 +63,7 @@ class ConcertCacheIntegrationTest extends IsolatedIntegrationTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired ApplicationEventPublisher events;
     @Autowired PlatformTransactionManager transactionManager;
-    @Autowired EntityManager entityManager;
+    @Autowired SeatMapper seatMapper;
 
     @MockitoSpyBean SeatRepository seats;
     @MockitoBean QueueRedisRepository queue;
@@ -98,7 +98,7 @@ class ConcertCacheIntegrationTest extends IsolatedIntegrationTest {
                 .build());
 
         schedule = schedules.save(ConcertSchedule.builder()
-                .concert(concert)
+                .concertId(concert.getId())
                 .concertDate(LocalDateTime.now().plusDays(1))
                 .totalSeats(1)
                 .build());
@@ -110,7 +110,7 @@ class ConcertCacheIntegrationTest extends IsolatedIntegrationTest {
         redis.delete(List.of(cacheKey, lockKey, otherKey));
 
         seat = seats.save(Seat.builder()
-                .schedule(schedule)
+                .scheduleId(schedule.getId())
                 .seatNo(1)
                 .price(1000L)
                 .status(SeatStatus.AVAILABLE)
@@ -167,13 +167,7 @@ class ConcertCacheIntegrationTest extends IsolatedIntegrationTest {
         doAnswer(invocation -> {
             Long scheduleId = invocation.getArgument(0);
 
-            // 스파이 객체의 추상 메서드 재귀 호출을 방지하고 실제 DB 쿼리 실행
-            List<Seat> result = entityManager.createQuery(
-                            "SELECT s FROM Seat s WHERE s.schedule.id = :scheduleId",
-                            Seat.class
-                    )
-                    .setParameter("scheduleId", scheduleId)
-                    .getResultList();
+            List<Seat> result = seatMapper.selectAllByScheduleId(scheduleId);
 
             if (first.compareAndSet(true, false)) {
                 read.countDown();
@@ -184,7 +178,7 @@ class ConcertCacheIntegrationTest extends IsolatedIntegrationTest {
             }
 
             return result;
-        }).when(seats).findAllBySchedule_Id(schedule.getId());
+        }).when(seats).findAllByScheduleId(schedule.getId());
     }
 
     @Test
@@ -194,7 +188,7 @@ class ConcertCacheIntegrationTest extends IsolatedIntegrationTest {
         assertThat(state()).isEqualTo("AVAILABLE");
 
         // then: DB 조회 1회 발생 및 설정된 TTL(2초 이하) 적용 검증
-        verify(seats, times(1)).findAllBySchedule_Id(schedule.getId());
+        verify(seats, times(1)).findAllByScheduleId(schedule.getId());
 
         Long ttl = redis.getExpire(cacheKey, TimeUnit.MILLISECONDS);
 

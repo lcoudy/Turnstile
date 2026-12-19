@@ -36,6 +36,6 @@ class SeatHoldSchedulerTest extends DatabaseIntegrationTest {
         assertThat(recovered.getHoldExpiresAt()).isNull();
 
         // then: 해당 예약 건의 상태가 EXPIRED로 갱신되었는지 검증
-        assertThat(reservations.findAllByGroupIdWithSeat(reserved.groupId())).hasSize(1).allMatch(r -> r.getStatus() == ReservationStatus.EXPIRED);
+        assertThat(reservations.findPaymentDetailsByGroupId(reserved.groupId())).hasSize(1).allMatch(r -> r.status() == ReservationStatus.EXPIRED);
     }
 }

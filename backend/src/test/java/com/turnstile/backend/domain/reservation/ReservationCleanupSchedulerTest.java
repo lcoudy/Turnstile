@@ -24,8 +24,8 @@ class ReservationCleanupSchedulerTest extends DatabaseIntegrationTest {
      */
     private Reservation createReservation(ReservationStatus status, int seatIndex, LocalDateTime updatedAt) {
         var reservation = reservations.save(Reservation.builder()
-                .groupId(UUID.randomUUID().toString()).user(userA)
-                .seat(seats.findById(seatIds.get(seatIndex)).orElseThrow())
+                .groupId(UUID.randomUUID().toString()).userId(userA.getId())
+                .seatId(seatIds.get(seatIndex))
                 .status(status).price(1000L).reservedAt(updatedAt).build());
         jdbc.update("UPDATE reservation SET updated_at = ? WHERE id = ?", Timestamp.valueOf(updatedAt), reservation.getId());
         return reservation;
