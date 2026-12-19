@@ -11,10 +11,14 @@ import com.turnstile.backend.domain.reservation.scheduler.SeatHoldScheduler;
 import com.turnstile.backend.domain.user.entity.User;
 import com.turnstile.backend.support.DatabaseIntegrationTest;
 import org.apache.ibatis.executor.statement.StatementHandler;
+import org.apache.ibatis.mapping.BoundSql;
+import org.apache.ibatis.mapping.MappedStatement;
+import org.apache.ibatis.mapping.ParameterMapping;
 import org.apache.ibatis.plugin.Interceptor;
 import org.apache.ibatis.plugin.Intercepts;
 import org.apache.ibatis.plugin.Invocation;
 import org.apache.ibatis.plugin.Signature;
+import org.apache.ibatis.reflection.MetaObject;
 import org.apache.ibatis.session.SqlSessionFactory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -71,114 +75,87 @@ class SqlExplainAndRoundTripIntegrationTest extends DatabaseIntegrationTest {
     }
 
     @Test
-    @DisplayName("[Matrix-9A] 真实 MySQL 8 EXPLAIN 执行计划核验：核心预约组查询、我的预约查询与过期扫描均走目标索引，零全表扫描")
+    @DisplayName("[Matrix-9A] 基于 MyBatis MappedStatement BoundSql 的真实 MySQL 8 EXPLAIN 执行计划核验（零手写漂移、零全表扫描）")
     void matrix9a_explainPlansUseTargetIndexesWithoutFullTableScans() {
         seedRealisticDatasetForOptimizerStatistics();
 
         String sampleGroupId = "explain-target-group";
         LocalDateTime nowTime = now();
 
-        // 1) EXPLAIN selectPaymentDetailsByGroupId
-        List<Map<String, Object>> groupExplain = jdbc.queryForList("""
-                EXPLAIN
-                SELECT
-                    r.id AS reservation_id,
-                    r.group_id AS group_id,
-                    r.user_id AS user_id,
-                    r.seat_id AS seat_id,
-                    s.schedule_id AS schedule_id,
-                    sc.concert_id AS concert_id,
-                    r.status AS status,
-                    r.price AS price,
-                    c.ticketing_start_at AS ticketing_start_at,
-                    sc.concert_date AS concert_date
-                FROM reservation r
-                INNER JOIN seat s ON r.seat_id = s.id
-                INNER JOIN concert_schedule sc ON s.schedule_id = sc.id
-                INNER JOIN concert c ON sc.concert_id = c.id
-                WHERE r.group_id = ?
-                ORDER BY r.seat_id ASC
-                """, sampleGroupId);
+        // 1) EXPLAIN ReservationMapper.selectPaymentDetailsByGroupId
+        List<Map<String, Object>> groupExplain = explainMappedStatement(
+                "com.turnstile.backend.domain.reservation.mapper.ReservationMapper.selectPaymentDetailsByGroupId",
+                Map.of("groupId", sampleGroupId)
+        );
         printExplain("selectPaymentDetailsByGroupId", groupExplain);
         assertNoFullTableScan(groupExplain);
         assertTableUsesKey(groupExplain, "r", "idx_reservation_group_id");
 
-        // 2) EXPLAIN selectMyReservationsByUserId
-        List<Map<String, Object>> myResExplain = jdbc.queryForList("""
-                EXPLAIN
-                SELECT
-                    r.id AS reservation_id,
-                    r.group_id AS group_id,
-                    c.title AS concert_title,
-                    sc.concert_date AS concert_date,
-                    s.seat_no AS seat_no,
-                    r.status AS status,
-                    r.price AS price,
-                    r.reserved_at AS reserved_at
-                FROM reservation r
-                INNER JOIN seat s ON r.seat_id = s.id
-                INNER JOIN concert_schedule sc ON s.schedule_id = sc.id
-                INNER JOIN concert c ON sc.concert_id = c.id
-                WHERE r.user_id = ?
-                ORDER BY r.reserved_at DESC, r.id DESC
-                """, userA.getId());
+        // 2) EXPLAIN ReservationMapper.selectMyReservationsByUserId
+        List<Map<String, Object>> myResExplain = explainMappedStatement(
+                "com.turnstile.backend.domain.reservation.mapper.ReservationMapper.selectMyReservationsByUserId",
+                Map.of("userId", userA.getId())
+        );
         printExplain("selectMyReservationsByUserId", myResExplain);
         assertNoFullTableScan(myResExplain);
         assertTableUsesKey(myResExplain, "r", "idx_reservation_user_reserved");
 
-        // 3) EXPLAIN selectScheduleIdsByExpiredSeats
-        List<Map<String, Object>> expiredSchedulesExplain = jdbc.queryForList("""
-                EXPLAIN
-                SELECT DISTINCT schedule_id
-                FROM seat
-                WHERE status = 'HOLD'
-                  AND hold_expires_at < ?
-                """, Timestamp.valueOf(nowTime));
+        // 3) EXPLAIN SeatMapper.selectScheduleIdsByExpiredSeats
+        List<Map<String, Object>> expiredSchedulesExplain = explainMappedStatement(
+                "com.turnstile.backend.domain.concert.mapper.SeatMapper.selectScheduleIdsByExpiredSeats",
+                Map.of("now", nowTime)
+        );
         printExplain("selectScheduleIdsByExpiredSeats", expiredSchedulesExplain);
         assertNoFullTableScan(expiredSchedulesExplain);
         assertTableUsesKey(expiredSchedulesExplain, "seat", "idx_seat_status_hold_expires");
 
-        // 4) EXPLAIN expirePendingReservations
-        List<Map<String, Object>> expireReservationsExplain = jdbc.queryForList("""
-                EXPLAIN
-                UPDATE reservation r
-                INNER JOIN seat s ON r.seat_id = s.id
-                SET r.status = 'EXPIRED',
-                    r.updated_at = ?
-                WHERE r.status = 'PENDING'
-                  AND s.status = 'HOLD'
-                  AND s.hold_expires_at < ?
-                """, Timestamp.valueOf(nowTime), Timestamp.valueOf(nowTime));
+        // 4) EXPLAIN ReservationMapper.expirePendingReservations
+        List<Map<String, Object>> expireReservationsExplain = explainMappedStatement(
+                "com.turnstile.backend.domain.reservation.mapper.ReservationMapper.expirePendingReservations",
+                Map.of("now", nowTime)
+        );
         printExplain("expirePendingReservations", expireReservationsExplain);
         assertNoFullTableScan(expireReservationsExplain);
         assertTableUsesKey(expireReservationsExplain, "s", "idx_seat_status_hold_expires");
         assertTableUsesKey(expireReservationsExplain, "r", "idx_reservation_seat_status");
 
-        // 5) EXPLAIN releaseExpiredSeats
-        List<Map<String, Object>> releaseSeatsExplain = jdbc.queryForList("""
-                EXPLAIN
-                UPDATE seat
-                SET status = 'AVAILABLE',
-                    hold_user_id = NULL,
-                    hold_expires_at = NULL,
-                    updated_at = ?
-                WHERE status = 'HOLD'
-                  AND hold_expires_at < ?
-                """, Timestamp.valueOf(nowTime), Timestamp.valueOf(nowTime));
+        // 5) EXPLAIN SeatMapper.releaseExpiredSeats
+        List<Map<String, Object>> releaseSeatsExplain = explainMappedStatement(
+                "com.turnstile.backend.domain.concert.mapper.SeatMapper.releaseExpiredSeats",
+                Map.of("now", nowTime, "updatedAt", nowTime)
+        );
         printExplain("releaseExpiredSeats", releaseSeatsExplain);
         assertNoFullTableScan(releaseSeatsExplain);
         assertTableUsesKey(releaseSeatsExplain, "seat", "idx_seat_status_hold_expires");
 
-        // 6) EXPLAIN deleteExpiredReservationsOlderThan
-        List<Map<String, Object>> cleanupOldExplain = jdbc.queryForList("""
-                EXPLAIN
-                DELETE FROM reservation
-                WHERE status = 'EXPIRED'
-                  AND updated_at <= ?
-                """, Timestamp.valueOf(nowTime.minusHours(24)));
+        // 6) EXPLAIN ReservationMapper.deleteExpiredReservationsOlderThan
+        List<Map<String, Object>> cleanupOldExplain = explainMappedStatement(
+                "com.turnstile.backend.domain.reservation.mapper.ReservationMapper.deleteExpiredReservationsOlderThan",
+                Map.of("targetTime", nowTime.minusHours(24))
+        );
         printExplain("deleteExpiredReservationsOlderThan", cleanupOldExplain);
         assertNoFullTableScan(cleanupOldExplain);
         assertTableUsesKey(cleanupOldExplain, "reservation", "idx_reservation_status_updated_at");
+    }
+
+    private List<Map<String, Object>> explainMappedStatement(String statementId, Map<String, Object> params) {
+        var configuration = sqlSessionFactory.getConfiguration();
+        MappedStatement mappedStatement = configuration.getMappedStatement(statementId);
+        BoundSql boundSql = mappedStatement.getBoundSql(params);
+        MetaObject metaObject = configuration.newMetaObject(params);
+
+        List<Object> jdbcArgs = new ArrayList<>();
+        for (ParameterMapping mapping : boundSql.getParameterMappings()) {
+            String property = mapping.getProperty();
+            Object value = boundSql.hasAdditionalParameter(property)
+                    ? boundSql.getAdditionalParameter(property)
+                    : metaObject.getValue(property);
+            if (value instanceof LocalDateTime ldt) {
+                value = Timestamp.valueOf(ldt);
+            }
+            jdbcArgs.add(value);
+        }
+        return jdbc.queryForList("EXPLAIN " + boundSql.getSql(), jdbcArgs.toArray());
     }
 
     @Test

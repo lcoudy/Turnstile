@@ -405,7 +405,7 @@ class MigrationVerificationMatrixIntegrationTest extends DatabaseIntegrationTest
     }
 
     @RepeatedTest(10)
-    @DisplayName("[Matrix-7] 到期释放与支付临界并发竞争：严格保证余额、订单、座位、流水四者一致，绝不出现已扣款但座位被释放")
+    @DisplayName("[Matrix-7] 到期释放与支付临界并发竞争：区分首轮结果与后续回收，严格禁止已扣款但座位被释放")
     void matrix7_expirationRecoveryRacingWithPaymentMaintainsGlobalConsistency(
             org.junit.jupiter.api.RepetitionInfo repetitionInfo
     ) throws Exception {
@@ -413,7 +413,8 @@ class MigrationVerificationMatrixIntegrationTest extends DatabaseIntegrationTest
         ReservationResponse reserved = reserve(userA, targetSeats);
         PaymentRequest req = new PaymentRequest(reserved.groupId(), 2000L, concert.getId());
 
-        // Alternate tight boundary offsets around expiration (+3ms vs -1ms) to exercise both winning interleavings
+        // Alternate tight boundary offsets around expiration (+3ms vs -1ms) for random race stress;
+        // deterministic both-winner ordering is additionally enforced in PaymentDeadlineAndDeterministicRaceIntegrationTest.
         LocalDateTime boundaryExpiry = (repetitionInfo.getCurrentRepetition() % 2 == 0)
                 ? now().plusNanos(3_000_000)
                 : now().minusNanos(1_000_000);
@@ -443,44 +444,75 @@ class MigrationVerificationMatrixIntegrationTest extends DatabaseIntegrationTest
         });
 
         assertThat(raceOutcome).hasSize(2);
+        Object paymentResult = raceOutcome.get(0);
+        Object recoveryResult = raceOutcome.get(1);
 
-        long paymentRows = payments.count();
-        long finalBalance = users.findById(userA.getId()).orElseThrow().getBalance();
-        List<Reservation> groupReservations = reservations.findAllByGroupId(reserved.groupId());
-        List<Seat> groupSeats = seats.findAllById(targetSeats);
+        assertThat(paymentResult).satisfiesAnyOf(
+                r -> assertThat(r).isInstanceOf(PaymentResponse.class),
+                r -> assertThat(r).isIn(ErrorCode.ALREADY_PAID, ErrorCode.INVALID_SEAT_HOLD, ErrorCode.CONCURRENCY_CONFLICT)
+        );
+        assertThat(recoveryResult).satisfiesAnyOf(
+                r -> assertThat(r).isEqualTo("RECOVERY_DONE"),
+                r -> assertThat(r).isEqualTo(ErrorCode.CONCURRENCY_CONFLICT)
+        );
 
-        if (paymentRows == 1L) {
+        // First-pass invariant verification immediately after the concurrent race (before any follow-up cleanup)
+        long firstPassPayments = payments.count();
+        long firstPassBalance = users.findById(userA.getId()).orElseThrow().getBalance();
+        List<Reservation> firstPassReservations = reservations.findAllByGroupId(reserved.groupId());
+        List<Seat> firstPassSeats = seats.findAllById(targetSeats);
+
+        System.out.printf(
+                "MATRIX7_RACE round=%d paymentResult=%s recoveryResult=%s firstPass=balance:%d,payments:%d,res:%s,seats:%s%n",
+                repetitionInfo.getCurrentRepetition(),
+                paymentResult instanceof PaymentResponse ? "PAID" : paymentResult,
+                recoveryResult,
+                firstPassBalance,
+                firstPassPayments,
+                firstPassReservations.stream().map(Reservation::getStatus).toList(),
+                firstPassSeats.stream().map(Seat::getStatus).toList()
+        );
+
+        if (paymentResult instanceof PaymentResponse) {
             // Invariant Branch A: Payment committed -> balance deducted once, ALL seats SOLD, ALL reservations PAID
-            assertThat(finalBalance).isEqualTo(8000L);
-            assertThat(groupReservations).hasSize(2).allMatch(r -> r.getStatus() == ReservationStatus.PAID);
-            assertThat(groupSeats).hasSize(2).allMatch(s -> s.getStatus() == SeatStatus.SOLD);
+            assertThat(firstPassPayments).isEqualTo(1L);
+            assertThat(firstPassBalance).isEqualTo(8000L);
+            assertThat(firstPassReservations).hasSize(2).allMatch(r -> r.getStatus() == ReservationStatus.PAID);
+            assertThat(firstPassSeats).hasSize(2).allMatch(s -> s.getStatus() == SeatStatus.SOLD);
 
-            // Even if scheduler runs again afterwards, SOLD seats & PAID reservations must never be touched
+            // Follow-up recovery pass must be a no-op on PAID/SOLD rows
             txTemplate.executeWithoutResult(status -> realScheduler.recoverExpiredSeats());
             assertThat(seats.findAllById(targetSeats)).allMatch(s -> s.getStatus() == SeatStatus.SOLD);
             assertThat(reservations.findAllByGroupId(reserved.groupId())).allMatch(r -> r.getStatus() == ReservationStatus.PAID);
         } else {
             // Invariant Branch B: Payment did NOT commit -> ZERO balance deducted, ZERO payment rows
-            assertThat(paymentRows).isZero();
-            assertThat(finalBalance).isEqualTo(10000L);
-            assertThat(groupSeats).noneMatch(s -> s.getStatus() == SeatStatus.SOLD);
-            assertThat(groupReservations).noneMatch(r -> r.getStatus() == ReservationStatus.PAID);
+            assertThat(firstPassPayments).isZero();
+            assertThat(firstPassBalance).isEqualTo(10000L);
+            assertThat(firstPassSeats).noneMatch(s -> s.getStatus() == SeatStatus.SOLD);
+            assertThat(firstPassReservations).noneMatch(r -> r.getStatus() == ReservationStatus.PAID);
 
-            // After expiry window passes and recovery runs cleanly, all seats return to AVAILABLE and reservations EXPIRED
-            jdbc.update(
-                    "UPDATE seat SET hold_expires_at = ? WHERE id IN (?, ?) AND status = 'HOLD'",
-                    Timestamp.valueOf(now().minusSeconds(1)),
-                    targetSeats.get(0),
-                    targetSeats.get(1)
-            );
-            txTemplate.executeWithoutResult(status -> realScheduler.recoverExpiredSeats());
-
-            assertThat(seats.findAllById(targetSeats))
-                    .allMatch(s -> s.getStatus() == SeatStatus.AVAILABLE
-                            && s.getHoldUserId() == null
-                            && s.getHoldExpiresAt() == null);
-            assertThat(reservations.findAllByGroupId(reserved.groupId()))
-                    .allMatch(r -> r.getStatus() == ReservationStatus.EXPIRED);
+            if (paymentResult == ErrorCode.ALREADY_PAID && "RECOVERY_DONE".equals(recoveryResult)) {
+                // Recovery already committed first -> rows must already be EXPIRED / AVAILABLE without a second pass
+                assertThat(firstPassSeats).allMatch(s -> s.getStatus() == SeatStatus.AVAILABLE
+                        && s.getHoldUserId() == null && s.getHoldExpiresAt() == null);
+                assertThat(firstPassReservations).allMatch(r -> r.getStatus() == ReservationStatus.EXPIRED);
+            } else {
+                // Payment rejected on deadline (P007) or lock conflict (P004) before recovery expired the hold:
+                // verify a subsequent recovery pass cleanly reclaims the seats without money loss
+                jdbc.update(
+                        "UPDATE seat SET hold_expires_at = ? WHERE id IN (?, ?) AND status = 'HOLD'",
+                        Timestamp.valueOf(now().minusSeconds(1)),
+                        targetSeats.get(0),
+                        targetSeats.get(1)
+                );
+                txTemplate.executeWithoutResult(status -> realScheduler.recoverExpiredSeats());
+                assertThat(seats.findAllById(targetSeats))
+                        .allMatch(s -> s.getStatus() == SeatStatus.AVAILABLE
+                                && s.getHoldUserId() == null
+                                && s.getHoldExpiresAt() == null);
+                assertThat(reservations.findAllByGroupId(reserved.groupId()))
+                        .allMatch(r -> r.getStatus() == ReservationStatus.EXPIRED);
+            }
         }
     }
 
