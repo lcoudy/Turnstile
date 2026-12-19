@@ -1,0 +1,75 @@
+services:
+  turnstile-api:
+    deploy:
+      resources:
+        limits:
+          cpus: '5.0' # '2.0'
+          memory: 2G
+    ports:
+      - "8080:8080"
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
+    environment:
+      - SPRING_PROFILES_ACTIVE=perf
+
+  mysql:
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --max-connections=1000
+      - --innodb_flush_log_at_trx_commit=2
+      - --sync_binlog=0
+      - --innodb_lock_wait_timeout=3 # 신규
+      - --innodb_buffer_pool_size=512M # 신규
+    deploy:
+      resources:
+        limits:
+          cpus: '3' # '1.5'
+          memory: 1G
+    ports:
+      - "3307:3306"
+
+  redis:
+    deploy:
+      resources:
+        limits:
+          cpus: '1.5' # '1.0'
+          memory: 512M
+    ports:
+      - "6380:6379"
+
+  frontend:
+    ports:
+      - "80:80"
+
+  ngrinder-controller:
+    image: ngrinder/controller:3.5.8
+    container_name: turnstile-ngrinder-controller
+    restart: always
+    ports:
+      - "8000:80"
+      - "16001:16001"
+      - "12000-12009:12000-12009"
+    volumes:
+      - ngrinder_data:/opt/ngrinder-controller
+    networks:
+      - turnstile-net
+
+  ngrinder-agent:
+    image: ngrinder/agent:3.5.8
+    container_name: turnstile-ngrinder-agent
+    restart: always
+    deploy:
+      resources:
+        limits:
+          cpus: '2.5' # '1.5'
+    command: [ "turnstile-ngrinder-controller:80" ]
+    depends_on:
+      - ngrinder-controller
+    networks:
+      - turnstile-net
+
+volumes:
+  ngrinder_data:
