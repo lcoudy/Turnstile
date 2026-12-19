@@ -59,7 +59,7 @@ CREATE TABLE IF NOT EXISTS reservation (
     updated_at DATETIME(6) NOT NULL,
     PRIMARY KEY (id),
     KEY idx_reservation_group_id (group_id),
-    KEY idx_reservation_user_status_reserved (user_id, status, reserved_at),
+    KEY idx_reservation_user_reserved (user_id, reserved_at),
     KEY idx_reservation_seat_status (seat_id, status),
     KEY idx_reservation_status_updated_at (status, updated_at),
     CONSTRAINT fk_reservation_user FOREIGN KEY (user_id) REFERENCES users (id),
