@@ -107,14 +107,14 @@ public abstract class DatabaseIntegrationTest extends IsolatedIntegrationTest {
                 .ticketingStartAt(now().minusDays(1))
                 .build());
         schedule = schedules.save(ConcertSchedule.builder()
-                .concert(concert)
+                .concertId(concert.getId())
                 .concertDate(now().plusDays(1))
                 .totalSeats(4)
                 .build());
         seatIds = new ArrayList<>();
         for (int number = 1; number <= 4; number++) {
             seatIds.add(seats.save(Seat.builder()
-                    .schedule(schedule)
+                    .scheduleId(schedule.getId())
                     .seatNo(number)
                     .price(1000L)
                     .status(SeatStatus.AVAILABLE)

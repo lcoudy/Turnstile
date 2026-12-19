@@ -79,7 +79,7 @@ public class ConcertService {
 
         log.info("[Concert] DB Query (Cache Miss) | Success (action: retrieve_schedules, concertId: {})", concertId);
 
-        return concertScheduleRepository.findAllByConcert_Id(concertId).stream()
+        return concertScheduleRepository.findAllByConcertId(concertId).stream()
                 .map(ConcertScheduleResponse::from)
                 .toList();
     }
@@ -121,7 +121,7 @@ public class ConcertService {
                         );
                 log.info("[Concert] DB Query (Cache Miss) | Success (action: retrieve_seats, scheduleId: {})", scheduleId);
 
-                List<SeatResponse> seats = seatRepository.findAllBySchedule_Id(scheduleId).stream()
+                List<SeatResponse> seats = seatRepository.findAllByScheduleId(scheduleId).stream()
                         .map(SeatResponse::from)
                         .toList();
 

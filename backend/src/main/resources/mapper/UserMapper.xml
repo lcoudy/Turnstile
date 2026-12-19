@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.turnstile.backend.domain.user.mapper.UserMapper">
+
+    <sql id="UserColumns">
+        id, username, name, balance, created_at, updated_at
+    </sql>
+
+    <select id="selectByUsername" resultType="com.turnstile.backend.domain.user.entity.User">
+        SELECT <include refid="UserColumns"/>
+        FROM users
+        WHERE username = #{username}
+    </select>
+
+    <select id="selectByIdForUpdate" resultType="com.turnstile.backend.domain.user.entity.User">
+        SELECT <include refid="UserColumns"/>
+        FROM users
+        WHERE id = #{userId}
+        FOR UPDATE
+    </select>
+
+    <update id="deductBalance" flushCache="true">
+        UPDATE users
+        SET balance = balance - #{amount},
+            updated_at = #{updatedAt}
+        WHERE id = #{userId}
+          AND balance &gt;= #{amount}
+    </update>
+
+    <update id="chargeBalance" flushCache="true">
+        UPDATE users
+        SET balance = balance + #{amount},
+            updated_at = #{updatedAt}
+        WHERE id = #{userId}
+    </update>
+
+    <delete id="deleteAll" flushCache="true">
+        DELETE FROM users
+    </delete>
+
+</mapper>

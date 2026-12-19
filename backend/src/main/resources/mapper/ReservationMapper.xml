@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.turnstile.backend.domain.reservation.mapper.ReservationMapper">
+
+    <resultMap id="ReservationPaymentDetailMap" type="com.turnstile.backend.domain.reservation.dto.ReservationPaymentDetailDto">
+        <constructor>
+            <idArg column="reservation_id" javaType="java.lang.Long"/>
+            <arg column="group_id" javaType="java.lang.String"/>
+            <arg column="user_id" javaType="java.lang.Long"/>
+            <arg column="seat_id" javaType="java.lang.Long"/>
+            <arg column="schedule_id" javaType="java.lang.Long"/>
+            <arg column="concert_id" javaType="java.lang.Long"/>
+            <arg column="status" javaType="com.turnstile.backend.domain.reservation.entity.ReservationStatus"/>
+            <arg column="price" javaType="java.lang.Long"/>
+            <arg column="ticketing_start_at" javaType="java.time.LocalDateTime"/>
+            <arg column="concert_date" javaType="java.time.LocalDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="MyReservationResponseMap" type="com.turnstile.backend.domain.reservation.dto.MyReservationResponse">
+        <constructor>
+            <idArg column="reservation_id" javaType="java.lang.Long"/>
+            <arg column="group_id" javaType="java.lang.String"/>
+            <arg column="concert_title" javaType="java.lang.String"/>
+            <arg column="concert_date" javaType="java.time.LocalDateTime"/>
+            <arg column="seat_no" javaType="_int"/>
+            <arg column="status" javaType="com.turnstile.backend.domain.reservation.entity.ReservationStatus"/>
+            <arg column="price" javaType="_long"/>
+            <arg column="reserved_at" javaType="java.time.LocalDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <insert id="insertBatch" useGeneratedKeys="true" keyProperty="id" flushCache="true">
+        INSERT INTO reservation (
+            group_id, user_id, seat_id, status, price, reserved_at, created_at, updated_at
+        ) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (
+                #{item.groupId},
+                #{item.userId},
+                #{item.seatId},
+                #{item.status},
+                #{item.price},
+                #{item.reservedAt},
+                #{item.createdAt},
+                #{item.updatedAt}
+            )
+        </foreach>
+    </insert>
+
+    <select id="selectPaymentDetailsByGroupId" resultMap="ReservationPaymentDetailMap">
+        SELECT
+            r.id AS reservation_id,
+            r.group_id AS group_id,
+            r.user_id AS user_id,
+            r.seat_id AS seat_id,
+            s.schedule_id AS schedule_id,
+            sc.concert_id AS concert_id,
+            r.status AS status,
+            r.price AS price,
+            c.ticketing_start_at AS ticketing_start_at,
+            sc.concert_date AS concert_date
+        FROM reservation r
+        INNER JOIN seat s ON r.seat_id = s.id
+        INNER JOIN concert_schedule sc ON s.schedule_id = sc.id
+        INNER JOIN concert c ON sc.concert_id = c.id
+        WHERE r.group_id = #{groupId}
+        ORDER BY r.seat_id ASC
+    </select>
+
+    <select id="selectAllByGroupId" resultType="com.turnstile.backend.domain.reservation.entity.Reservation">
+        SELECT id, group_id, user_id, seat_id, status, price, reserved_at, created_at, updated_at
+        FROM reservation
+        WHERE group_id = #{groupId}
+        ORDER BY seat_id ASC
+    </select>
+
+    <update id="expirePendingReservations" flushCache="true">
+        UPDATE reservation r
+        INNER JOIN seat s ON r.seat_id = s.id
+        SET r.status = 'EXPIRED',
+            r.updated_at = #{now}
+        WHERE r.status = 'PENDING'
+          AND s.status = 'HOLD'
+          AND s.hold_expires_at &lt; #{now}
+    </update>
+
+    <update id="confirmReservations" flushCache="true">
+        UPDATE reservation
+        SET status = 'PAID',
+            updated_at = #{updatedAt}
+        WHERE group_id = #{groupId}
+          AND status = 'PENDING'
+    </update>
+
+    <select id="selectMyReservationsByUserId" resultMap="MyReservationResponseMap">
+        SELECT
+            r.id AS reservation_id,
+            r.group_id AS group_id,
+            c.title AS concert_title,
+            sc.concert_date AS concert_date,
+            s.seat_no AS seat_no,
+            r.status AS status,
+            r.price AS price,
+            r.reserved_at AS reserved_at
+        FROM reservation r
+        INNER JOIN seat s ON r.seat_id = s.id
+        INNER JOIN concert_schedule sc ON s.schedule_id = sc.id
+        INNER JOIN concert c ON sc.concert_id = c.id
+        WHERE r.user_id = #{userId}
+        ORDER BY r.reserved_at DESC, r.id DESC
+    </select>
+
+    <delete id="deleteExpiredReservationsOlderThan" flushCache="true">
+        DELETE FROM reservation
+        WHERE status = 'EXPIRED'
+          AND updated_at &lt;= #{targetTime}
+    </delete>
+
+    <select id="existsByUserIdAndConcertIdAndStatus" resultType="boolean">
+        SELECT EXISTS (
+            SELECT 1
+            FROM reservation r
+            INNER JOIN seat s ON r.seat_id = s.id
+            INNER JOIN concert_schedule sc ON s.schedule_id = sc.id
+            WHERE r.user_id = #{userId}
+              AND sc.concert_id = #{concertId}
+              AND r.status = #{status}
+        )
+    </select>
+
+    <delete id="deleteAll" flushCache="true">
+        DELETE FROM reservation
+    </delete>
+
+</mapper>

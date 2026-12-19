@@ -1,35 +1,43 @@
 package com.turnstile.backend.domain.concert.entity;
 
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
 import com.turnstile.backend.global.common.BaseTimeEntity;
-import jakarta.persistence.*;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.time.LocalDateTime;
 
-@Entity
-@Table(name = "concert_schedule")
+@TableName("concert_schedule")
 @Getter
-@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@Setter
+@NoArgsConstructor
 @AllArgsConstructor
 @Builder
 public class ConcertSchedule extends BaseTimeEntity {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @TableId(value = "id", type = IdType.AUTO)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "concert_id", nullable = false)
-    private Concert concert;
+    @TableField("concert_id")
+    private Long concertId;
 
-    @Column(name = "concert_date", nullable = false, columnDefinition = "DATETIME(6)")
+    @TableField("concert_date")
     private LocalDateTime concertDate;
 
-    @Column(name = "total_seats", nullable = false)
+    @TableField("total_seats")
     private Integer totalSeats;
 
-    public boolean isReservable(LocalDateTime now) {
-        return !now.isBefore(concert.getTicketingStartAt())
-                && now.isBefore(concertDate);
+    public static boolean isReservable(LocalDateTime ticketingStartAt, LocalDateTime concertDate, LocalDateTime now) {
+        return !now.isBefore(ticketingStartAt) && now.isBefore(concertDate);
+    }
+
+    public boolean isReservable(LocalDateTime ticketingStartAt, LocalDateTime now) {
+        return isReservable(ticketingStartAt, this.concertDate, now);
     }
 }

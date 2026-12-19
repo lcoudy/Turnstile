@@ -64,7 +64,7 @@ class ConcertBookingTimeIntegrationTest extends ReservationPaymentTestSupport {
         setConcertDates(currentTime().minusHours(1));
 
         schedules.save(ConcertSchedule.builder()
-                .concert(concert)
+                .concertId(concert.getId())
                 .concertDate(currentTime().plusDays(1))
                 .totalSeats(1)
                 .build());
@@ -119,14 +119,14 @@ class ConcertBookingTimeIntegrationTest extends ReservationPaymentTestSupport {
 
         ConcertSchedule futureSchedule = schedules.save(
                 ConcertSchedule.builder()
-                        .concert(concert)
+                        .concertId(concert.getId())
                         .concertDate(currentTime().plusDays(1))
                         .totalSeats(1)
                         .build()
         );
 
         Seat futureSeat = seats.save(Seat.builder()
-                .schedule(futureSchedule)
+                .scheduleId(futureSchedule.getId())
                 .seatNo(1)
                 .price(1000L)
                 .status(SeatStatus.AVAILABLE)

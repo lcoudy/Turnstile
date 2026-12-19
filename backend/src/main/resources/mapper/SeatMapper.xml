@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.turnstile.backend.domain.concert.mapper.SeatMapper">
+
+    <resultMap id="SeatBookingDetailMap" type="com.turnstile.backend.domain.concert.dto.SeatBookingDetailDto">
+        <constructor>
+            <idArg column="seat_id" javaType="java.lang.Long"/>
+            <arg column="schedule_id" javaType="java.lang.Long"/>
+            <arg column="concert_id" javaType="java.lang.Long"/>
+            <arg column="seat_no" javaType="java.lang.Integer"/>
+            <arg column="price" javaType="java.lang.Long"/>
+            <arg column="status" javaType="com.turnstile.backend.domain.concert.entity.SeatStatus"/>
+            <arg column="ticketing_start_at" javaType="java.time.LocalDateTime"/>
+            <arg column="concert_date" javaType="java.time.LocalDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <select id="selectAllByScheduleId" resultType="com.turnstile.backend.domain.concert.entity.Seat">
+        SELECT id, schedule_id, seat_no, price, status, hold_user_id, hold_expires_at, created_at, updated_at
+        FROM seat
+        WHERE schedule_id = #{scheduleId}
+        ORDER BY seat_no ASC
+    </select>
+
+    <select id="selectBookingDetailsByIds" resultMap="SeatBookingDetailMap">
+        SELECT
+            s.id AS seat_id,
+            s.schedule_id AS schedule_id,
+            sc.concert_id AS concert_id,
+            s.seat_no AS seat_no,
+            s.price AS price,
+            s.status AS status,
+            c.ticketing_start_at AS ticketing_start_at,
+            sc.concert_date AS concert_date
+        FROM seat s
+        INNER JOIN concert_schedule sc ON s.schedule_id = sc.id
+        INNER JOIN concert c ON sc.concert_id = c.id
+        WHERE s.id IN
+        <foreach collection="seatIds" item="seatId" open="(" separator="," close=")">
+            #{seatId}
+        </foreach>
+        ORDER BY s.id ASC
+    </select>
+
+    <update id="holdSeatsConditionally" flushCache="true">
+        UPDATE seat
+        SET status = 'HOLD',
+            hold_user_id = #{userId},
+            hold_expires_at = #{expiresAt},
+            updated_at = #{updatedAt}
+        WHERE id IN
+        <foreach collection="seatIds" item="seatId" open="(" separator="," close=")">
+            #{seatId}
+        </foreach>
+          AND status = 'AVAILABLE'
+    </update>
+
+    <update id="releaseExpiredSeats" flushCache="true">
+        UPDATE seat
+        SET status = 'AVAILABLE',
+            hold_user_id = NULL,
+            hold_expires_at = NULL,
+            updated_at = #{updatedAt}
+        WHERE status = 'HOLD'
+          AND hold_expires_at &lt; #{now}
+    </update>
+
+    <select id="selectScheduleIdsByExpiredSeats" resultType="java.lang.Long">
+        SELECT DISTINCT schedule_id
+        FROM seat
+        WHERE status = 'HOLD'
+          AND hold_expires_at &lt; #{now}
+    </select>
+
+    <update id="confirmSeats" flushCache="true">
+        UPDATE seat
+        SET status = 'SOLD',
+            updated_at = #{updatedAt}
+        WHERE id IN
+        <foreach collection="seatIds" item="seatId" open="(" separator="," close=")">
+            #{seatId}
+        </foreach>
+          AND status = 'HOLD'
+          AND hold_user_id = #{userId}
+          AND hold_expires_at &gt; #{now}
+    </update>
+
+    <delete id="deleteAll" flushCache="true">
+        DELETE FROM seat
+    </delete>
+
+</mapper>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.turnstile.backend.domain.concert.mapper.ConcertScheduleMapper">
+
+    <select id="selectAllByConcertId" resultType="com.turnstile.backend.domain.concert.entity.ConcertSchedule">
+        SELECT id, concert_id, concert_date, total_seats, created_at, updated_at
+        FROM concert_schedule
+        WHERE concert_id = #{concertId}
+        ORDER BY concert_date ASC, id ASC
+    </select>
+
+    <select id="existsByConcertIdAndConcertDateAfter" resultType="boolean">
+        SELECT EXISTS (
+            SELECT 1
+            FROM concert_schedule
+            WHERE concert_id = #{concertId}
+              AND concert_date &gt; #{now}
+        )
+    </select>
+
+    <delete id="deleteAll" flushCache="true">
+        DELETE FROM concert_schedule
+    </delete>
+
+</mapper>

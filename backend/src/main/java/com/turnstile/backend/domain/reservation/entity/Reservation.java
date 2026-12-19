@@ -1,50 +1,44 @@
 package com.turnstile.backend.domain.reservation.entity;
 
-import com.turnstile.backend.domain.concert.entity.Seat;
-import com.turnstile.backend.domain.user.entity.User;
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
 import com.turnstile.backend.global.common.BaseTimeEntity;
-import jakarta.persistence.*;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
 import java.time.LocalDateTime;
 
-@Entity
-@Table(
-        name = "reservation",
-        indexes = {
-                @Index(
-                        name = "idx_reservation_group_id",
-                        columnList = "group_id"
-                )
-        }
-)
+@TableName("reservation")
 @Getter
-@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@Setter
+@NoArgsConstructor
 @AllArgsConstructor
 @Builder
 public class Reservation extends BaseTimeEntity {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @TableId(value = "id", type = IdType.AUTO)
     private Long id;
 
-    @Column(name = "group_id", nullable = false, length = 50)
+    @TableField("group_id")
     private String groupId;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id", nullable = false)
-    private User user;
+    @TableField("user_id")
+    private Long userId;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "seat_id", nullable = false)
-    private Seat seat;
+    @TableField("seat_id")
+    private Long seatId;
 
-    @Enumerated(EnumType.STRING)
-    @Column(length = 20)
+    @TableField("status")
     private ReservationStatus status;
 
-    @Column(nullable = false)
+    @TableField("price")
     private Long price;
 
-    @Column(name = "reserved_at", columnDefinition = "DATETIME(6)")
+    @TableField("reserved_at")
     private LocalDateTime reservedAt;
 }

@@ -54,7 +54,7 @@ public class QueueService {
         }
 
         if (!concertScheduleRepository
-                .existsByConcert_IdAndConcertDateAfter(request.concertId(), now)) {
+                .existsByConcertIdAndConcertDateAfter(request.concertId(), now)) {
             throw new TurnstileException(ErrorCode.TICKETING_CLOSED);
         }
 

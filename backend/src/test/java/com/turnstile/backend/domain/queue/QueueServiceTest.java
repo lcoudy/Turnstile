@@ -99,7 +99,7 @@ class QueueServiceTest {
 
         given(concertRepository.findById(concertId)).willReturn(Optional.of(openedConcert));
 
-        given(concertScheduleRepository.existsByConcert_IdAndConcertDateAfter(eq(concertId), any(LocalDateTime.class))).willReturn(true);
+        given(concertScheduleRepository.existsByConcertIdAndConcertDateAfter(eq(concertId), any(LocalDateTime.class))).willReturn(true);
 
         // Lua 스크립트가 이미 ACTIVE 큐에 존재하는 유저임을 감지하고 -1을 반환
         given(queueRedisRepository.enterQueue(String.valueOf(concertId), String.valueOf(userId)))

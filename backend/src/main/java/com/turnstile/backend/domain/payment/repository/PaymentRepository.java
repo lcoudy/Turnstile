@@ -1,11 +1,46 @@
 package com.turnstile.backend.domain.payment.repository;
 
 import com.turnstile.backend.domain.payment.entity.Payment;
-import org.springframework.data.jpa.repository.JpaRepository;
+import com.turnstile.backend.domain.payment.mapper.PaymentMapper;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Repository;
 
-/**
- * 결제 이력 정보에 대한 데이터 접근 기능을 제공하는 리포지토리입니다.
- */
-public interface PaymentRepository extends JpaRepository<Payment, Long> {
+import java.util.List;
+import java.util.Optional;
 
+@Repository
+@RequiredArgsConstructor
+public class PaymentRepository {
+
+    private final PaymentMapper paymentMapper;
+
+    public Payment save(Payment payment) {
+        if (payment.getId() == null) {
+            paymentMapper.insert(payment);
+        } else {
+            paymentMapper.updateById(payment);
+        }
+        return payment;
+    }
+
+    public Optional<Payment> findById(Long id) {
+        return Optional.ofNullable(paymentMapper.selectById(id));
+    }
+
+    public List<Payment> findAll() {
+        return paymentMapper.selectList(null);
+    }
+
+    public List<Payment> findAllByGroupId(String groupId) {
+        return paymentMapper.selectAllByGroupId(groupId);
+    }
+
+    public long count() {
+        Long count = paymentMapper.selectCount(null);
+        return count != null ? count : 0L;
+    }
+
+    public void deleteAllInBatch() {
+        paymentMapper.deleteAll();
+    }
 }

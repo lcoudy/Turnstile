@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.turnstile.backend.domain.payment.mapper.PaymentMapper">
+
+    <select id="selectAllByGroupId" resultType="com.turnstile.backend.domain.payment.entity.Payment">
+        SELECT id, group_id, amount, status, paid_at, created_at, updated_at
+        FROM payment
+        WHERE group_id = #{groupId}
+        ORDER BY id ASC
+    </select>
+
+    <delete id="deleteAll" flushCache="true">
+        DELETE FROM payment
+    </delete>
+
+</mapper>
