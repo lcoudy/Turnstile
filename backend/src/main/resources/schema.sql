@@ -1,3 +1,12 @@
+-- ============================================================================
+-- Turnstile MySQL 8 空库初始化脚本 (Empty Database Initialization Only)
+-- 适用范围：仅用于全新空库或独立新数据卷的初始化建表。
+-- 注意：本脚本全部采用 CREATE TABLE IF NOT EXISTS，不会对已有旧表（例如历史 Hibernate/JPA
+-- 已建表）自动补齐新增约束或索引（如 uk_payment_group_id、idx_reservation_* 等）。
+-- 若需复用已有历史数据库，请先校验存量数据（如重复 payment.group_id、状态枚举值），
+-- 再单独编写并执行增量 ALTER TABLE 升级脚本，并通过 SHOW CREATE TABLE 核验。
+-- ============================================================================
+
 CREATE TABLE IF NOT EXISTS users (
     id BIGINT NOT NULL AUTO_INCREMENT,
     username VARCHAR(50) NOT NULL,
