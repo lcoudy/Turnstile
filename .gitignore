@@ -1,0 +1,14 @@
+.reference/
+.env
+.env.*
+!.env.example
+**/application-local.yml
+**/application-local.yaml
+**/application-local.properties
+.idea/
+.gradle/
+**/build/
+**/target/
+**/node_modules/
+*.log
+*.iml
