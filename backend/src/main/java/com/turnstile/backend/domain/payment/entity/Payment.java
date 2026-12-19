@@ -1,32 +1,38 @@
 package com.turnstile.backend.domain.payment.entity;
 
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
 import com.turnstile.backend.global.common.BaseTimeEntity;
-import jakarta.persistence.*;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
 import java.time.LocalDateTime;
 
-@Entity
-@Table(name = "payment")
+@TableName("payment")
 @Getter
-@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@Setter
+@NoArgsConstructor
 @AllArgsConstructor
 @Builder
 public class Payment extends BaseTimeEntity {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @TableId(value = "id", type = IdType.AUTO)
     private Long id;
 
-    @Column(name = "group_id", nullable = false, length = 50)
+    @TableField("group_id")
     private String groupId;
 
-    @Column(nullable = false)
+    @TableField("amount")
     private Long amount;
 
-    @Enumerated(EnumType.STRING)
-    @Column(length = 20)
+    @TableField("status")
     private PaymentStatus status;
 
-    @Column(name = "paid_at", columnDefinition = "DATETIME(6)")
+    @TableField("paid_at")
     private LocalDateTime paidAt;
 }

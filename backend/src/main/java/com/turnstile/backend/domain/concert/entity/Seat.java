@@ -1,50 +1,44 @@
 package com.turnstile.backend.domain.concert.entity;
 
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
 import com.turnstile.backend.global.common.BaseTimeEntity;
-import jakarta.persistence.*;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
 import java.time.LocalDateTime;
 
-@Entity
-@Table(
-        name = "seat",
-        uniqueConstraints = {
-                @UniqueConstraint(columnNames = {"schedule_id", "seat_no"})
-        },
-        indexes = {
-                @Index(
-                        name = "idx_seat_status_hold_expires",
-                        columnList = "status, hold_expires_at"
-                )
-        }
-)
+@TableName("seat")
 @Getter
-@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@Setter
+@NoArgsConstructor
 @AllArgsConstructor
 @Builder
 public class Seat extends BaseTimeEntity {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @TableId(value = "id", type = IdType.AUTO)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "schedule_id", nullable = false)
-    private ConcertSchedule schedule;
+    @TableField("schedule_id")
+    private Long scheduleId;
 
-    @Column(name = "seat_no", nullable = false)
+    @TableField("seat_no")
     private Integer seatNo;
 
-    @Column(nullable = false)
+    @TableField("price")
     private Long price;
 
-    @Enumerated(EnumType.STRING)
-    @Column(length = 20)
+    @TableField("status")
     private SeatStatus status;
 
-    @Column(name = "hold_user_id")
+    @TableField("hold_user_id")
     private Long holdUserId;
 
-    @Column(name = "hold_expires_at", columnDefinition = "DATETIME(6)")
+    @TableField("hold_expires_at")
     private LocalDateTime holdExpiresAt;
 }

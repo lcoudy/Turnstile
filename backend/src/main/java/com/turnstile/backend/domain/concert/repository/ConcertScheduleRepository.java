@@ -1,20 +1,51 @@
 package com.turnstile.backend.domain.concert.repository;
 
 import com.turnstile.backend.domain.concert.entity.ConcertSchedule;
-import org.springframework.data.jpa.repository.JpaRepository;
+import com.turnstile.backend.domain.concert.mapper.ConcertScheduleMapper;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
-/**
- * 콘서트 회차 엔티티의 데이터 접근을 처리하는 리포지토리입니다.
- */
-public interface ConcertScheduleRepository extends JpaRepository<ConcertSchedule, Long> {
+@Repository
+@RequiredArgsConstructor
+public class ConcertScheduleRepository {
 
-    List<ConcertSchedule> findAllByConcert_Id(Long concertId);
+    private final ConcertScheduleMapper concertScheduleMapper;
 
-    boolean existsByConcert_IdAndConcertDateAfter(
-            Long concertId,
-            LocalDateTime now
-    );
+    public ConcertSchedule save(ConcertSchedule schedule) {
+        if (schedule.getId() == null) {
+            concertScheduleMapper.insert(schedule);
+        } else {
+            concertScheduleMapper.updateById(schedule);
+        }
+        return schedule;
+    }
+
+    public Optional<ConcertSchedule> findById(Long id) {
+        return Optional.ofNullable(concertScheduleMapper.selectById(id));
+    }
+
+    public List<ConcertSchedule> findAllByConcertId(Long concertId) {
+        return concertScheduleMapper.selectAllByConcertId(concertId);
+    }
+
+    public boolean existsByConcertIdAndConcertDateAfter(Long concertId, LocalDateTime now) {
+        return concertScheduleMapper.existsByConcertIdAndConcertDateAfter(concertId, now);
+    }
+
+    public List<ConcertSchedule> findAll() {
+        return concertScheduleMapper.selectList(null);
+    }
+
+    public long count() {
+        Long count = concertScheduleMapper.selectCount(null);
+        return count != null ? count : 0L;
+    }
+
+    public void deleteAllInBatch() {
+        concertScheduleMapper.deleteAll();
+    }
 }

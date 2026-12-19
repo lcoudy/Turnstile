@@ -1,22 +1,44 @@
 package com.turnstile.backend.domain.concert.repository;
 
 import com.turnstile.backend.domain.concert.entity.Concert;
-import jakarta.annotation.Nonnull;
+import com.turnstile.backend.domain.concert.mapper.ConcertMapper;
+import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.Cacheable;
-import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
-/**
- * 콘서트 엔티티의 데이터 접근을 처리하는 리포지토리입니다.
- */
-public interface ConcertRepository extends JpaRepository<Concert, Long> {
+@Repository
+@RequiredArgsConstructor
+public class ConcertRepository {
 
-    /**
-     * 콘서트 단건 조회 시 캐시를 우선적으로 확인합니다.
-     */
-    @Nonnull
-    @Override
+    private final ConcertMapper concertMapper;
+
+    public Concert save(Concert concert) {
+        if (concert.getId() == null) {
+            concertMapper.insert(concert);
+        } else {
+            concertMapper.updateById(concert);
+        }
+        return concert;
+    }
+
     @Cacheable(cacheNames = "concert:info", key = "#id", unless = "#result == null")
-    Optional<Concert> findById(@Nonnull Long id);
+    public Optional<Concert> findById(Long id) {
+        return Optional.ofNullable(concertMapper.selectById(id));
+    }
+
+    public List<Concert> findAll() {
+        return concertMapper.selectAllOrdered();
+    }
+
+    public long count() {
+        Long count = concertMapper.selectCount(null);
+        return count != null ? count : 0L;
+    }
+
+    public void deleteAllInBatch() {
+        concertMapper.deleteAll();
+    }
 }

@@ -1,33 +1,63 @@
 package com.turnstile.backend.domain.user.repository;
 
 import com.turnstile.backend.domain.user.entity.User;
-import jakarta.persistence.LockModeType;
-import org.springframework.data.jpa.repository.Lock;
-import org.springframework.data.repository.query.Param;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Modifying;
-import org.springframework.data.jpa.repository.Query;
+import com.turnstile.backend.domain.user.mapper.UserMapper;
+import com.turnstile.backend.global.config.MybatisPlusConfig;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
-/**
- * 사용자 엔티티의 데이터 접근 및 잔액 변경을 처리하는 리포지토리입니다.
- */
-public interface UserRepository extends JpaRepository<User, Long> {
+@Repository
+@RequiredArgsConstructor
+public class UserRepository {
 
-    Optional<User> findByUsername(String username);
+    private final UserMapper userMapper;
 
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT u FROM User u WHERE u.id = :userId")
-    Optional<User> findByIdForUpdate(@Param("userId") Long userId);
+    public User save(User user) {
+        if (user.getId() == null) {
+            userMapper.insert(user);
+        } else {
+            userMapper.updateById(user);
+        }
+        return user;
+    }
 
-    // 잔액 조건을 포함한 원자적 UPDATE로 초과 차감을 방어함
-    @Modifying(clearAutomatically = true)
-    @Query("UPDATE User u SET u.balance = u.balance - :amount " +
-            "WHERE u.id = :userId AND u.balance >= :amount")
-    int deductBalance(@Param("userId") Long userId, @Param("amount") Long amount);
+    public Optional<User> findById(Long id) {
+        return Optional.ofNullable(userMapper.selectById(id));
+    }
 
-    @Modifying(clearAutomatically = true)
-    @Query("UPDATE User u SET u.balance = u.balance + :amount WHERE u.id = :userId")
-    int chargeBalance(@Param("userId") Long userId, @Param("amount") Long amount);
+    public Optional<User> findByUsername(String username) {
+        return Optional.ofNullable(userMapper.selectByUsername(username));
+    }
+
+    public Optional<User> findByIdForUpdate(Long userId) {
+        return Optional.ofNullable(userMapper.selectByIdForUpdate(userId));
+    }
+
+    public int deductBalance(Long userId, Long amount) {
+        return userMapper.deductBalance(userId, amount, MybatisPlusConfig.nowMicros());
+    }
+
+    public int chargeBalance(Long userId, Long amount) {
+        return userMapper.chargeBalance(userId, amount, MybatisPlusConfig.nowMicros());
+    }
+
+    public List<User> findAll() {
+        return userMapper.selectList(null);
+    }
+
+    public long count() {
+        Long count = userMapper.selectCount(null);
+        return count != null ? count : 0L;
+    }
+
+    public void deleteById(Long id) {
+        userMapper.deleteById(id);
+    }
+
+    public void deleteAllInBatch() {
+        userMapper.deleteAll();
+    }
 }
