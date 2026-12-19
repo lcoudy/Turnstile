@@ -105,7 +105,7 @@ public class PaymentService {
             throw new TurnstileException(ErrorCode.CONCURRENCY_CONFLICT, "중복 좌석이 포함된 비정상 예약 그룹입니다.");
         }
 
-        int confirmedSeatCount = seatRepository.confirmSeats(seatIds, userId, now);
+        int confirmedSeatCount = seatRepository.confirmSeats(seatIds, userId, MybatisPlusConfig.nowMicros());
         if (confirmedSeatCount != seatIds.size()) {
             log.warn("[Payment] Confirm Seats | Fail - Invalid or expired seat hold (userId: {}, groupId: {}, expected: {}, confirmed: {})",
                     userId, request.groupId(), seatIds.size(), confirmedSeatCount);
@@ -116,7 +116,7 @@ public class PaymentService {
                 .groupId(request.groupId())
                 .amount(totalAmount)
                 .status(PaymentStatus.PAID)
-                .paidAt(now)
+                .paidAt(MybatisPlusConfig.nowMicros())
                 .build());
 
         Long scheduleId = reservations.getFirst().scheduleId();
