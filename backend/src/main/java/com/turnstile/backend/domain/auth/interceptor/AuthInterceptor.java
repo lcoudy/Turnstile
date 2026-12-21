@@ -71,7 +71,7 @@ public class AuthInterceptor implements HandlerInterceptor {
                 log.warn("[Auth] Verify Access | Fail - Access Denied for Payment API (userId: {}, type: {})", userId, tokenType.name());
                 throw new TurnstileException(
                         ErrorCode.ACCESS_DENIED,
-                        "결제 API 접근 권한이 부족합니다."
+                        "支付 API 访问权限不足。"
                 );
             }
 
@@ -81,7 +81,7 @@ public class AuthInterceptor implements HandlerInterceptor {
                 log.warn("[Auth] Verify Access | Fail - GroupId claim is missing in Payment Token (userId: {})", userId);
                 throw new TurnstileException(
                         ErrorCode.INVALID_TOKEN,
-                        "결제 토큰에 예약 그룹 정보가 없습니다."
+                        "支付令牌中缺少预约组信息。"
                 );
             }
 
@@ -90,19 +90,19 @@ public class AuthInterceptor implements HandlerInterceptor {
             // LEVEL 1：查询我的购票记录无需通过队列，允许 IDENTITY 及以上令牌
             if (!tokenType.hasAccess(TokenType.IDENTITY)) {
                 log.warn("[Auth] Verify Access | Fail - Access Denied for My Reservations API (userId: {}, type: {})", userId, tokenType.name());
-                throw new TurnstileException(ErrorCode.ACCESS_DENIED, "마이페이지 접근 권한이 부족합니다.");
+                throw new TurnstileException(ErrorCode.ACCESS_DENIED, "个人中心访问权限不足。");
             }
         } else if (uri.startsWith("/api/v1/reservations") || uri.startsWith("/api/v1/schedules")) {
             // LEVEL 2：座位查询与预约领域允许 QUEUE 及以上令牌
             if (!tokenType.hasAccess(TokenType.QUEUE)) {
                 log.warn("[Auth] Verify Access | Fail - Access Denied for Queue/Reservation API (userId: {}, type: {})", userId, tokenType.name());
-                throw new TurnstileException(ErrorCode.ACCESS_DENIED, "대기열 통과 또는 예매 권한이 부족합니다.");
+                throw new TurnstileException(ErrorCode.ACCESS_DENIED, "尚未通过队列或缺少购票权限。");
             }
         } else {
             // LEVEL 1：队列轮询与演唱会查询等基础领域允许 IDENTITY 及以上令牌
             if (!tokenType.hasAccess(TokenType.IDENTITY)) {
                 log.warn("[Auth] Verify Access | Fail - Access Denied for Base API (userId: {}, type: {})", userId, tokenType.name());
-                throw new TurnstileException(ErrorCode.ACCESS_DENIED, "기본 접근 권한이 부족합니다.");
+                throw new TurnstileException(ErrorCode.ACCESS_DENIED, "基础访问权限不足。");
             }
         }
 

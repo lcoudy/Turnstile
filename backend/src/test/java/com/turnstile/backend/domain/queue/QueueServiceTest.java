@@ -49,7 +49,7 @@ class QueueServiceTest {
         // given: 设置明天开票的演唱会
         QueueEntryRequest request = new QueueEntryRequest(1L);
         Concert futureConcert = Concert.builder()
-                .title("미래 콘서트")
+                .title("未来演唱会")
                 .ticketingStartAt(LocalDateTime.now().plusDays(1))
                 .build();
 
@@ -93,7 +93,7 @@ class QueueServiceTest {
         QueueEntryRequest request = new QueueEntryRequest(concertId);
 
         Concert openedConcert = Concert.builder()
-                .title("오픈된 콘서트")
+                .title("已开票演唱会")
                 .ticketingStartAt(LocalDateTime.now().minusMinutes(10)) // 已过开票时间
                 .build();
 

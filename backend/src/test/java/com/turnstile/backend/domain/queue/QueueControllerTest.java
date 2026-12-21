@@ -94,7 +94,7 @@ class QueueControllerTest {
                         .content(objectMapper.writeValueAsString(invalidRequest)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(ErrorCode.INVALID_INPUT_VALUE.getCode()))
-                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("필수")));
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("必填")));
     }
 
     @Test
@@ -109,7 +109,7 @@ class QueueControllerTest {
                         .content(objectMapper.writeValueAsString(invalidRequest)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(ErrorCode.INVALID_INPUT_VALUE.getCode()))
-                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("양수")));
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("正数")));
     }
 
     @Test

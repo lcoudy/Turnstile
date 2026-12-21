@@ -54,7 +54,7 @@ public class UserController {
             log.warn("[User] API Request | Charge Balance Denied - Feature is disabled (userId: {}, code: {})", loginUserId, ErrorCode.ACCESS_DENIED.getCode());
             throw new TurnstileException(
                     ErrorCode.ACCESS_DENIED,
-                    "시연용 잔액 충전이 비활성화되어 있습니다."
+                    "演示用余额充值功能已禁用。"
             );
         }
 

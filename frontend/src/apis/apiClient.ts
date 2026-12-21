@@ -58,15 +58,15 @@ apiClient.interceptors.response.use(
       if (status === 401) {
         // 购票/支付领域发生的短期令牌过期情况
         if (url.startsWith("/reservations") || url.startsWith("/payments") || url.startsWith("/schedules")) {
-          console.warn(`[Network] Interceptor | 401 Unauthorized - 예매/결제 단기 토큰 만료 처리 (URL: ${url})`);
+          console.warn(`[Network] Interceptor | 401 Unauthorized - 购票/支付短期令牌过期处理 (URL: ${url})`);
           // 避免触发整体登出，仅安全销毁该一次性/短期令牌
           useAuthStore.getState().clearCheckoutTokens();
         } else {
-          console.warn(`[Network] Interceptor | 401 Unauthorized - 메인 세션 만료, 강제 로그아웃 (URL: ${url})`);
+          console.warn(`[Network] Interceptor | 401 Unauthorized - 主会话已过期，强制退出登录 (URL: ${url})`);
           // 仅当基础登录 (IDENTITY) 令牌本身过期时，才重置整体会话并强制跳转至登录页
           useAuthStore.getState().clearAllTokens();
           window.location.href = "/login";
-          toast.error("세션이 만료되었습니다. 다시 로그인해주세요.");
+          toast.error("会话已过期，请重新登录。");
         }
       }
     }

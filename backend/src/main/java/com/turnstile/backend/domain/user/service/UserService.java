@@ -51,7 +51,7 @@ public class UserService {
     @Transactional(readOnly = true)
     public Long getBalance(Long userId) {
         Long balance = userRepository.findById(userId)
-                .orElseThrow(() -> new TurnstileException(ErrorCode.USER_NOT_FOUND, "요청 유저 ID: " + userId))
+                .orElseThrow(() -> new TurnstileException(ErrorCode.USER_NOT_FOUND, "请求用户 ID: " + userId))
                 .getBalance();
 
         log.info("[User] Get Balance | Success (userId: {})", userId);
@@ -67,7 +67,7 @@ public class UserService {
     @Transactional
     public Long chargeBalance(Long userId, Long amount) {
         if (amount <= 0) {
-            throw new TurnstileException(ErrorCode.INVALID_INPUT_VALUE, "충전 금액은 0보다 커야 합니다.");
+            throw new TurnstileException(ErrorCode.INVALID_INPUT_VALUE, "充值金额必须大于 0。");
         }
 
         int updatedCount = userRepository.chargeBalance(userId, amount);

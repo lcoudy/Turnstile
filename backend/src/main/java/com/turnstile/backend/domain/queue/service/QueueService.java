@@ -44,7 +44,7 @@ public class QueueService {
         String userIdStr = String.valueOf(userId);
 
         Concert concert = concertRepository.findById(request.concertId())
-                .orElseThrow(() -> new TurnstileException(ErrorCode.CONCERT_NOT_FOUND, "요청 콘서트 ID: " + request.concertId()));
+                .orElseThrow(() -> new TurnstileException(ErrorCode.CONCERT_NOT_FOUND, "请求演唱会 ID: " + request.concertId()));
 
         // 以首尔标准时间 (Asia/Seoul) 为准，校验是否已开放购票及是否存在剩余场次
         LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Seoul"));

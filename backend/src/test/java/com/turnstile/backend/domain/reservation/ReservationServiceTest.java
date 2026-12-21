@@ -116,7 +116,7 @@ class ReservationServiceTest {
 
         TurnstileException exception = assertThrows(TurnstileException.class, () -> reservationService.reserveSeats(userId, request));
         assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.INVALID_INPUT_VALUE);
-        assertThat(exception.getMessage()).contains("최소 1개");
+        assertThat(exception.getMessage()).contains("至少选择 1 个");
     }
 
     @Test
@@ -131,7 +131,7 @@ class ReservationServiceTest {
 
         TurnstileException exception = assertThrows(TurnstileException.class, () -> reservationService.reserveSeats(userId, request));
         assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.INVALID_INPUT_VALUE);
-        assertThat(exception.getMessage()).contains("최소 1개");
+        assertThat(exception.getMessage()).contains("至少选择 1 个");
     }
 
     @Test

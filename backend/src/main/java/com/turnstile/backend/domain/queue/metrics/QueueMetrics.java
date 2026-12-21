@@ -37,13 +37,13 @@ public class QueueMetrics {
                 Gauge.builder("turnstile.queue.waiting.users", queueRedisRepository,
                                 repo -> (double) repo.getWaitingUserCount(concertId))
                         .tag("concertId", concertId)
-                        .description("현재 대기열에서 기다리고 있는 유저 수")
+                        .description("当前在等待队列中排队的用户数")
                         .register(meterRegistry);
 
                 Gauge.builder("turnstile.queue.active.users", queueRedisRepository,
                                 repo -> (double) repo.getActiveUserCount(concertId))
                         .tag("concertId", concertId)
-                        .description("현재 입장 완료되어 활성 상태인 유저 수")
+                        .description("当前已入场并处于活跃状态的用户数")
                         .register(meterRegistry);
 
                 registeredConcerts.add(concertId);

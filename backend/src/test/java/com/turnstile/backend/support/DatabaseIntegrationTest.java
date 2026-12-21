@@ -103,7 +103,7 @@ public abstract class DatabaseIntegrationTest extends IsolatedIntegrationTest {
         userA = createUser(10000L);
         userB = createUser(10000L);
         concert = concerts.save(Concert.builder()
-                .title("통합 테스트 공연")
+                .title("集成测试演出")
                 .ticketingStartAt(now().minusDays(1))
                 .build());
         schedule = schedules.save(ConcertSchedule.builder()
@@ -131,7 +131,7 @@ public abstract class DatabaseIntegrationTest extends IsolatedIntegrationTest {
     protected User createUser(long balance) {
         return users.save(User.builder()
                 .username("test-" + UUID.randomUUID())
-                .name("통합 테스트 사용자")
+                .name("集成测试用户")
                 .balance(balance)
                 .build());
     }

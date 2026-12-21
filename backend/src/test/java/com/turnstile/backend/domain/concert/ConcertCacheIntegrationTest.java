@@ -89,11 +89,11 @@ class ConcertCacheIntegrationTest extends IsolatedIntegrationTest {
         concerts.deleteAllInBatch();
         users.deleteAllInBatch();
 
-        userA = users.save(User.builder().username("test-user-a").name("테스트 A").balance(10000L).build());
-        userB = users.save(User.builder().username("test-user-b").name("테스트 B").balance(10000L).build());
+        userA = users.save(User.builder().username("test-user-a").name("测试 A").balance(10000L).build());
+        userB = users.save(User.builder().username("test-user-b").name("测试 B").balance(10000L).build());
 
         concert = concerts.save(Concert.builder()
-                .title("캐시 통합 테스트 콘서트")
+                .title("缓存集成测试演唱会")
                 .ticketingStartAt(LocalDateTime.now().minusDays(1))
                 .build());
 
@@ -173,7 +173,7 @@ class ConcertCacheIntegrationTest extends IsolatedIntegrationTest {
                 read.countDown();
 
                 if (!release.await(10, TimeUnit.SECONDS)) {
-                    throw new IllegalStateException("조회 지연 해제 시간 초과");
+                    throw new IllegalStateException("查询延迟释放超时");
                 }
             }
 
@@ -285,7 +285,7 @@ class ConcertCacheIntegrationTest extends IsolatedIntegrationTest {
                 future.get(1, TimeUnit.SECONDS);
 
                 throw new AssertionError(
-                        "좌석 조회 지연 지점에 도달하지 못했습니다."
+                        "未到达座位查询延迟点。"
                 );
             }
 
@@ -330,7 +330,7 @@ class ConcertCacheIntegrationTest extends IsolatedIntegrationTest {
                 future.get(1, TimeUnit.SECONDS);
 
                 throw new AssertionError(
-                        "좌석 조회 지연 지점에 도달하지 못했습니다."
+                        "未到达座位查询延迟点。"
                 );
             }
 

@@ -26,7 +26,7 @@ const SeatButton = memo(({ seat, isSelected, onToggle }: SeatButtonProps) => {
         ${seat.status === "HOLD" ? "bg-gray-300 text-transparent cursor-not-allowed" : ""}
         ${seat.status === "SOLD" ? "bg-gray-800 text-transparent cursor-not-allowed" : ""}
       `}
-      title={`좌석 ${seat.seatNo}번 (${seat.price.toLocaleString()}원)`}
+      title={`座位 ${seat.seatNo} 号（${seat.price.toLocaleString()} 元）`}
     >
       {(isAvailable || isSelected) && seat.seatNo}
     </button>
@@ -65,11 +65,11 @@ export const SeatSelectionPage = () => {
     try {
       setIsLoading(true);
       const res = await getSeats(scheduleId);
-      console.log(`[Seat] Fetch List | Success - 좌석 로드 완료 (Count: ${res.seats.length})`);
+      console.log(`[Seat] Fetch List | Success - 座位加载完成 (Count: ${res.seats.length})`);
       setSeats(res.seats);
     } catch (error) {
-      console.error("[Seat] Fetch List | Error - 좌석 정보 조회 실패", error);
-      toast.error("좌석 정보를 불러오는 데 실패했습니다.");
+      console.error("[Seat] Fetch List | Error - 座位信息查询失败", error);
+      toast.error("加载座位信息失败。");
     } finally {
       setIsLoading(false);
     }
@@ -84,7 +84,7 @@ export const SeatSelectionPage = () => {
 
     // 防御 scheduleId 与 concertId 均缺失的情况（拦截异常访问）
     if (!scheduleId || !concertId) {
-      toast.error("잘못된 접근입니다.");
+      toast.error("访问无效。");
       navigate("/");
       return;
     }
@@ -102,7 +102,7 @@ export const SeatSelectionPage = () => {
     } else {
       // 尝试选择新座位
       if (currentSelected.length >= 4) {
-        toast.error("최대 4석까지만 예매할 수 있습니다.", { id: "max-seat-limit" });
+        toast.error("最多只能购买 4 座。", { id: "max-seat-limit" });
         return;
       }
       // 校验通过后更新状态
@@ -125,7 +125,7 @@ export const SeatSelectionPage = () => {
         seatIds: sortedSeatIds,
       });
 
-      console.log("[Reservation] Reserve Seats | Success - 좌석 임시 점유 성공 (GroupId 발급)");
+      console.log("[Reservation] Reserve Seats | Success - 临时锁座成功（已签发 GroupId）");
       // 注册仅在锁座成功时签发的最终支付用一次性权限 (PAYMENT) 令牌
       setPaymentToken(res.accessToken);
 
@@ -144,7 +144,7 @@ export const SeatSelectionPage = () => {
 
         if (errorCode === "Q001" || errorCode === "S005") {
           toast.error(
-            error.response.data?.message || "현재 예매할 수 없는 공연 회차입니다.",
+            error.response.data?.message || "当前演出场次暂不可购票。",
           );
           setSelectedSeatIds([]);
           navigate("/", { replace: true });
@@ -153,27 +153,27 @@ export const SeatSelectionPage = () => {
 
         // 若瞬间被他人抢先锁座（CAS 失败 S004），刷新座位图并引导重试
         if (errorCode === "S004") {
-          toast.error("이미 선택되었거나 예매 중인 좌석이 포함되어 있습니다.\n좌석표를 다시 불러옵니다.", { duration: 3000 });
+          toast.error("包含已被选择或正在购票中的座位。\n正在重新加载座位图。", { duration: 3000 });
           setSelectedSeatIds([]);
           fetchSeats();
           return;
         }
 
         if (errorCode === "P006") {
-          toast.error("이전 결제 이탈로 인해 해당 콘서트의 재예매가 잠시 제한됩니다.", { duration: 3000, id: "penalty-toast" });
+          toast.error("由于此前退出支付流程，暂时限制您重新购买该演唱会门票。", { duration: 3000, id: "penalty-toast" });
           return;
         }
       }
 
-      console.error("[Reservation] Reserve Seats | Error - 좌석 점유 실패", error);
-      toast.error("좌석 점유에 실패했습니다. 다시 시도해주세요.");
+      console.error("[Reservation] Reserve Seats | Error - 锁座失败", error);
+      toast.error("锁座失败，请重试。");
     } finally {
       setIsReserving(false);
     }
   };
 
   if (isLoading) {
-    return <div className="flex justify-center items-center min-h-[80vh] text-gray-500">좌석 배치도를 불러오는 중...</div>;
+    return <div className="flex justify-center items-center min-h-[80vh] text-gray-500">正在加载座位布局图...</div>;
   }
 
   return (
@@ -181,12 +181,12 @@ export const SeatSelectionPage = () => {
       {/* 左侧：舞台 (STAGE) 及座位布局图网格区域 */}
       <div className="flex-1 bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
         <div className="flex justify-between items-center mb-6">
-          <h1 className="text-2xl font-bold text-gray-800">좌석 선택</h1>
+          <h1 className="text-2xl font-bold text-gray-800">选择座位</h1>
           <button
             onClick={fetchSeats}
             className="text-sm font-medium text-blue-600 hover:text-blue-800 transition px-3 py-1 bg-blue-50 rounded-lg"
           >
-            새로고침
+            刷新
           </button>
         </div>
 
@@ -208,36 +208,36 @@ export const SeatSelectionPage = () => {
         <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex justify-between">
           <div className="flex flex-col items-center gap-2">
             <div className="w-6 h-6 border border-gray-300 bg-gray-50 rounded-t-md"></div>
-            <span className="text-xs text-gray-600">선택가능</span>
+            <span className="text-xs text-gray-600">可选</span>
           </div>
           <div className="flex flex-col items-center gap-2">
             <div className="w-6 h-6 bg-blue-600 rounded-t-md"></div>
-            <span className="text-xs text-gray-600">선택됨</span>
+            <span className="text-xs text-gray-600">已选</span>
           </div>
           <div className="flex flex-col items-center gap-2">
             <div className="w-6 h-6 bg-gray-300 rounded-t-md"></div>
-            <span className="text-xs text-gray-600">결제진행중</span>
+            <span className="text-xs text-gray-600">支付中</span>
           </div>
           <div className="flex flex-col items-center gap-2">
             <div className="w-6 h-6 bg-gray-800 rounded-t-md"></div>
-            <span className="text-xs text-gray-600">판매완료</span>
+            <span className="text-xs text-gray-600">已售罄</span>
           </div>
         </div>
 
         {/* 已选座位明细及金额汇总区域 */}
         <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex-1 flex flex-col">
-          <h2 className="text-lg font-bold text-gray-800 mb-4">선택 좌석 내역</h2>
+          <h2 className="text-lg font-bold text-gray-800 mb-4">已选座位明细</h2>
           <div className="flex-1">
             {selectedSeatIds.length === 0 ? (
-              <p className="text-gray-400 text-sm">선택된 좌석이 없습니다.</p>
+              <p className="text-gray-400 text-sm">暂未选择座位。</p>
             ) : (
               <ul className="flex flex-col gap-3">
                 {selectedSeatIds.map((id) => {
                   const seatInfo = seats.find((s) => s.seatId === id);
                   return (
                     <li key={id} className="flex justify-between text-sm border-b pb-2">
-                      <span className="font-semibold text-gray-700">좌석 {seatInfo?.seatNo}번</span>
-                      <span className="text-gray-600">{seatInfo?.price.toLocaleString()} 원</span>
+                      <span className="font-semibold text-gray-700">座位 {seatInfo?.seatNo} 号</span>
+                      <span className="text-gray-600">{seatInfo?.price.toLocaleString()} 元</span>
                     </li>
                   );
                 })}
@@ -247,13 +247,13 @@ export const SeatSelectionPage = () => {
 
           <div className="mt-6 pt-4 border-t border-gray-200 mb-6">
             <div className="flex justify-between items-end">
-              <span className="text-gray-600 font-medium">총 결제 예정 금액</span>
+              <span className="text-gray-600 font-medium">预计支付总金额</span>
               <span className="text-2xl font-bold text-blue-600">
                 {seats
                   .filter((s) => selectedSeatIds.includes(s.seatId))
                   .reduce((sum, s) => sum + s.price, 0)
                   .toLocaleString()}
-                <span className="text-lg ml-1">원</span>
+                <span className="text-lg ml-1">元</span>
               </span>
             </div>
           </div>
@@ -267,7 +267,7 @@ export const SeatSelectionPage = () => {
                 : "bg-gray-200 text-gray-400 cursor-not-allowed"
             }`}
           >
-            {isReserving ? "좌석 점유 중..." : "예매하기"}
+            {isReserving ? "正在锁座..." : "立即购票"}
           </button>
         </div>
       </div>

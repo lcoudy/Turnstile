@@ -72,14 +72,14 @@ class ReservationControllerTest {
     @DisplayName("查询我的预约时，应以 JSON 数组形式返回预约明细列表")
     void should_return_my_reservation_list() throws Exception {
         // given
-        MyReservationResponse response = new MyReservationResponse(1L, "group-1", "아이유 콘서트", LocalDateTime.now(), 15, ReservationStatus.PENDING, 150000L, LocalDateTime.now());
+        MyReservationResponse response = new MyReservationResponse(1L, "group-1", "IU 演唱会", LocalDateTime.now(), 15, ReservationStatus.PENDING, 150000L, LocalDateTime.now());
         given(reservationService.getMyReservations(anyLong())).willReturn(List.of(response));
 
         // when & then
         mockMvc.perform(get("/api/v1/reservations/my"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].groupId").value("group-1"))
-                .andExpect(jsonPath("$[0].concertTitle").value("아이유 콘서트"))
+                .andExpect(jsonPath("$[0].concertTitle").value("IU 演唱会"))
                 .andExpect(jsonPath("$[0].seatNo").value(15));
     }
 }

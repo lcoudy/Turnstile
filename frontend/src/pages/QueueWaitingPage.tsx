@@ -26,7 +26,7 @@ export const QueueWaitingPage = () => {
 
   useEffect(() => {
     if (!concertId || !scheduleId) {
-      toast.error("잘못된 접근입니다. 콘서트를 다시 선택해주세요.");
+      toast.error("访问无效，请重新选择演唱会。");
       navigate("/");
       return;
     }
@@ -48,7 +48,7 @@ export const QueueWaitingPage = () => {
 
           clearCheckoutTokens();
           toast.error(
-            "대기열 이용 시간이 만료되었거나 대기 정보가 없습니다. 다시 진입해주세요.",
+            "排队队列超时或排队信息不存在，请重新进入。",
             { id: "queue-invalid" },
           );
           navigate("/", { replace: true });
@@ -59,7 +59,7 @@ export const QueueWaitingPage = () => {
 
         // 转为 ACTIVE 且令牌签发完成时
         if (statusRes.status === "ACTIVE" && statusRes.accessToken) {
-          console.log("[Queue] Polling | ACTIVE - 대기열 통과 및 QUEUE 토큰 발급 완료");
+          console.log("[Queue] Polling | ACTIVE - 已通过排队队列并签发 QUEUE 令牌");
           if (intervalRef.current) clearInterval(intervalRef.current);
           setStatus("ACTIVE");
 
@@ -72,7 +72,7 @@ export const QueueWaitingPage = () => {
           }, 1500);
         }
       } catch (error) {
-        console.error("[Queue] Polling | Error - 대기열 상태 확인 실패", error);
+        console.error("[Queue] Polling | Error - 查询排队队列状态失败", error);
       }
     };
 
@@ -87,27 +87,27 @@ export const QueueWaitingPage = () => {
 
         // 无排队人数时直接返回 ACTIVE 状态的情况
         if (entryRes.status === "ACTIVE") {
-          console.log("[Queue] Enter | ACTIVE - 대기열 프리패스 (대기 인원 없음)");
+          console.log("[Queue] Enter | ACTIVE - 免排队直接通过（当前无排队人数）");
           checkStatus(); // 立即调用 1 次 Status API 以获取令牌
           return;
         }
 
-        console.log(`[Queue] Enter | WAITING - 대기열 진입 (Rank: ${entryRes.rank})`);
+        console.log(`[Queue] Enter | WAITING - 已进入排队队列 (Rank: ${entryRes.rank})`);
 
         // 处于排队状态时，注册每 3 秒一次的轮询任务
         intervalRef.current = window.setInterval(() => {
           checkStatus();
         }, 3000);
       } catch (error) {
-        console.error("[Queue] Enter | Error - 대기열 진입 실패", error);
+        console.error("[Queue] Enter | Error - 进入排队队列失败", error);
 
         const response = isAxiosError(error) ? error.response : undefined;
         const code = response?.data?.code;
 
         if (code === "Q001" || code === "S005") {
-          toast.error(response?.data?.message || "현재 예매할 수 없는 공연입니다.");
+          toast.error(response?.data?.message || "当前演出暂不可购票。");
         } else {
-          toast.error("대기열 진입 중 오류가 발생했습니다. 다시 시도해주세요.");
+          toast.error("进入排队队列时发生错误，请重试。");
         }
 
         navigate("/");
@@ -139,33 +139,33 @@ export const QueueWaitingPage = () => {
 
         {/* 队列状态消息展示区域 */}
         <h1 className="text-2xl font-bold text-gray-800 mb-2">
-          {status === "ENTRY" && "대기열에 진입하고 있습니다..."}
-          {status === "WAITING" && "현재 예매 대기 중입니다."}
-          {status === "ACTIVE" && "입장 준비 완료!"}
+          {status === "ENTRY" && "正在进入排队队列..."}
+          {status === "WAITING" && "当前正在排队购票中。"}
+          {status === "ACTIVE" && "准入就绪！"}
         </h1>
 
         {status === "WAITING" ? (
           <>
             <p className="text-gray-500 mb-8">
-              잠시만 기다려주시면 좌석 선택 창으로 이동합니다.
+              请稍候，即将为您跳转至选座页面。
               <br />
-              새로고침 시 대기 순서가 밀릴 수 있습니다.
+              刷新页面可能会导致排队顺位延后。
             </p>
             <div className="bg-blue-50 w-full py-6 rounded-xl border border-blue-100">
-              <p className="text-sm font-semibold text-blue-800 mb-1">내 앞 대기자 수</p>
+              <p className="text-sm font-semibold text-blue-800 mb-1">前方排队人数</p>
               <p className="text-5xl font-extrabold text-blue-600 tracking-tight">
                 {rank.toLocaleString()}
-                <span className="text-2xl font-bold ml-1 text-blue-400">명</span>
+                <span className="text-2xl font-bold ml-1 text-blue-400">人</span>
               </p>
             </div>
           </>
         ) : status === "ACTIVE" ? (
-          <p className="text-green-600 font-medium mt-4">좌석 선택 페이지로 이동합니다...</p>
+          <p className="text-green-600 font-medium mt-4">正在跳转至选座页面...</p>
         ) : null}
 
         {status === "WAITING" && (
           <button onClick={() => navigate("/")} className="mt-8 text-sm text-gray-400 underline hover:text-gray-600 transition">
-            대기 취소하고 나가기
+            取消排队并离开
           </button>
         )}
       </div>

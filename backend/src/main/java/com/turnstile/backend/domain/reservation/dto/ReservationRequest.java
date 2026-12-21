@@ -9,14 +9,14 @@ import java.util.List;
  * 客户端发起座位预约请求时的输入数据。
  */
 public record ReservationRequest(
-        @NotNull(message = "concertId는 필수 값입니다.")
-        @Positive(message = "concertId는 양수여야 합니다.")
+        @NotNull(message = "concertId 为必填项。")
+        @Positive(message = "concertId 必须为正数。")
         Long concertId,
 
-        @NotEmpty(message = "최소 1개 이상의 좌석을 선택해야 합니다.")
+        @NotEmpty(message = "请至少选择 1 个座位。")
         List<
-                @NotNull(message = "좌석 ID는 필수 값입니다.")
-                @Positive(message = "좌석 ID는 양수여야 합니다.")
+                @NotNull(message = "座位 ID 为必填项。")
+                @Positive(message = "座位 ID 必须为正数。")
                         Long
                 > seatIds
 ) {}

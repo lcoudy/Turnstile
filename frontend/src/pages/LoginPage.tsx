@@ -18,7 +18,7 @@ export const LoginPage = () => {
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
     if (!username.trim()) {
-      toast.error("아이디를 입력해주세요.");
+      toast.error("请输入账号。");
       return;
     }
 
@@ -36,12 +36,12 @@ export const LoginPage = () => {
         balance: response.balance,
       });
 
-      console.log(`[Auth] Login | Success - 환영합니다, ${response.name}님`);
+      console.log(`[Auth] Login | Success - 欢迎您，${response.name}`);
       // 认证完成后跳转至首页
       navigate("/");
     } catch (error) {
-      console.error("로그인 실패:", error);
-      toast.error("로그인에 실패했습니다. 아이디를 확인해주세요.");
+      console.error("登录失败:", error);
+      toast.error("登录失败，请检查账号。");
     } finally {
       setIsLoading(false);
     }
@@ -51,20 +51,20 @@ export const LoginPage = () => {
     <div className="flex flex-1 items-center justify-center bg-gray-50">
       <div className="w-full max-w-md p-8 bg-white rounded-2xl shadow-lg">
         <h1 className="text-3xl font-bold text-center text-blue-600 mb-2">Turnstile</h1>
-        <p className="text-center text-gray-500 mb-8">대규모 트래픽 제어 예매 시스템</p>
+        <p className="text-center text-gray-500 mb-8">大规模流量控制购票系统</p>
 
         {/* 登录表单区域 */}
         <form onSubmit={handleLogin} className="flex flex-col gap-4">
           <div>
             <label htmlFor="username" className="block text-sm font-medium text-gray-700 mb-1">
-              아이디 (Mock ID)
+              账号 (Mock ID)
             </label>
             <input
               id="username"
               type="text"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              placeholder="예: user1"
+              placeholder="例如：user1"
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition"
             />
           </div>
@@ -76,7 +76,7 @@ export const LoginPage = () => {
               isLoading ? "bg-blue-400 cursor-not-allowed" : "bg-blue-600 hover:bg-blue-700"
             }`}
           >
-            {isLoading ? "로그인 중..." : "로그인"}
+            {isLoading ? "登录中..." : "登录"}
           </button>
         </form>
       </div>

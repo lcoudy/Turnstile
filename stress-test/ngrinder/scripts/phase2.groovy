@@ -109,7 +109,7 @@ class TurnstileTicketingTest {
             }
             if (!isActive) {
                 grinder.logger.warn(
-                        "Polling timeout (ACTIVE 전환 실패) after 60 retries - user: ${username}, concertId: ${concertId}"
+                        "Polling timeout (未能转为 ACTIVE 状态) after 60 retries - user: ${username}, concertId: ${concertId}"
                 )
                 return
             }

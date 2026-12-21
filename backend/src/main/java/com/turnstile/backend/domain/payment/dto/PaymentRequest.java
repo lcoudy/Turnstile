@@ -8,14 +8,14 @@ import jakarta.validation.constraints.Positive;
  * 用于请求支付确认的数据传输对象。
  */
 public record PaymentRequest(
-        @NotBlank(message = "groupId는 필수 값입니다.")
+        @NotBlank(message = "groupId 为必填项。")
         String groupId,
 
-        @NotNull(message = "결제 금액은 필수 값입니다.")
-        @Positive(message = "결제 금액은 0보다 커야 합니다.")
+        @NotNull(message = "支付金额为必填项。")
+        @Positive(message = "支付金额必须大于 0。")
         Long amount,
 
-        @NotNull(message = "콘서트 ID는 필수 값입니다.")
-        @Positive(message = "유효하지 않은 콘서트 ID입니다.")
+        @NotNull(message = "演唱会 ID 为必填项。")
+        @Positive(message = "无效的演唱会 ID。")
         Long concertId
 ) {}

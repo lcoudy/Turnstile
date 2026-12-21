@@ -35,8 +35,8 @@ class SeatRepositoryTest extends RepositoryIntegrationTest {
     @BeforeEach
     void createData() {
         var now = LocalDateTime.now(ZoneId.of("Asia/Seoul"));
-        var user = userRepository.save(User.builder().username("seat-query-user").name("테스트").balance(0L).build());
-        var concert = concertRepository.save(Concert.builder().title("쿼리 테스트").ticketingStartAt(now.minusDays(1)).build());
+        var user = userRepository.save(User.builder().username("seat-query-user").name("测试").balance(0L).build());
+        var concert = concertRepository.save(Concert.builder().title("查询测试").ticketingStartAt(now.minusDays(1)).build());
         var schedule = scheduleRepository.save(ConcertSchedule.builder()
                 .concertId(concert.getId())
                 .concertDate(now.plusDays(1))

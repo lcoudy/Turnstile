@@ -44,7 +44,7 @@ public class PaymentService {
         List<ReservationPaymentDetailDto> reservations =
                 reservationRepository.findPaymentDetailsByGroupId(request.groupId());
         if (reservations.isEmpty()) {
-            throw new TurnstileException(ErrorCode.RESERVATION_NOT_FOUND, "요청 그룹 ID: " + request.groupId());
+            throw new TurnstileException(ErrorCode.RESERVATION_NOT_FOUND, "请求预约组 ID: " + request.groupId());
         }
 
         boolean ownedByRequester = reservations.stream()
@@ -53,7 +53,7 @@ public class PaymentService {
             Long reservationOwnerId = reservations.getFirst().userId();
             log.warn("[Payment] Ownership Validation | Fail - Unauthorized access (requestUserId: {}, ownerUserId: {})",
                     userId, reservationOwnerId);
-            throw new TurnstileException(ErrorCode.FORBIDDEN_USER, "요청 유저 ID: " + userId);
+            throw new TurnstileException(ErrorCode.FORBIDDEN_USER, "请求用户 ID: " + userId);
         }
 
         boolean sameConcert = reservations.stream()
@@ -62,14 +62,14 @@ public class PaymentService {
             Long actualConcertId = reservations.getFirst().concertId();
             log.warn("[Payment] Validate Concert | Fail (reason: concert mismatch, requestedConcertId: {}, actualConcertId: {})",
                     request.concertId(), actualConcertId);
-            throw new TurnstileException(ErrorCode.INVALID_INPUT_VALUE, "결제 대상 콘서트 정보가 일치하지 않습니다.");
+            throw new TurnstileException(ErrorCode.INVALID_INPUT_VALUE, "待支付的演唱会信息不匹配。");
         }
 
         long totalAmount = reservations.stream().mapToLong(ReservationPaymentDetailDto::price).sum();
         if (totalAmount != request.amount()) {
             throw new TurnstileException(
                     ErrorCode.PAYMENT_AMOUNT_MISMATCH,
-                    "실제 금액: " + totalAmount + ", 요청 금액: " + request.amount()
+                    "实际金额: " + totalAmount + ", 请求金额: " + request.amount()
             );
         }
         log.info("[Payment] Validation | Success - Amount Match (groupId: {}, totalAmount: {})",
@@ -78,13 +78,13 @@ public class PaymentService {
         int updatedReservationCount = reservationRepository.confirmReservations(request.groupId());
         if (updatedReservationCount == 0) {
             log.warn("[Payment] Validation | Fail - Already Paid or Expired (groupId: {})", request.groupId());
-            throw new TurnstileException(ErrorCode.ALREADY_PAID, "요청 그룹 ID: " + request.groupId());
+            throw new TurnstileException(ErrorCode.ALREADY_PAID, "请求预约组 ID: " + request.groupId());
         }
 
         if (updatedReservationCount != reservations.size()) {
             log.warn("[Payment] Validation | Fail - Partial confirmation conflict (groupId: {}, expected: {}, updated: {})",
                     request.groupId(), reservations.size(), updatedReservationCount);
-            throw new TurnstileException(ErrorCode.CONCURRENCY_CONFLICT, "예약 그룹 전체를 확정하지 못했습니다.");
+            throw new TurnstileException(ErrorCode.CONCURRENCY_CONFLICT, "未能确认整个预约组。");
         }
 
         LocalDateTime now = MybatisPlusConfig.nowMicros();
@@ -102,7 +102,7 @@ public class PaymentService {
                 .distinct()
                 .toList();
         if (seatIds.size() != reservations.size()) {
-            throw new TurnstileException(ErrorCode.CONCURRENCY_CONFLICT, "중복 좌석이 포함된 비정상 예약 그룹입니다.");
+            throw new TurnstileException(ErrorCode.CONCURRENCY_CONFLICT, "包含重复座位的异常预约组。");
         }
 
         int confirmedSeatCount = seatRepository.confirmSeats(seatIds, userId, MybatisPlusConfig.nowMicros());

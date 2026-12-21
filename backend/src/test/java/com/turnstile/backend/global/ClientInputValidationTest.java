@@ -261,7 +261,7 @@ class ClientInputValidationTest {
                 .andExpect(jsonPath("$.status").value(500))
                 .andExpect(jsonPath("$.code").value("C002"))
                 .andExpect(jsonPath("$.message")
-                        .value("서버 내부 오류가 발생했습니다."))
+                        .value("服务器内部发生错误。"))
                 .andReturn();
 
         assertThat(result.getResponse().getContentAsString())

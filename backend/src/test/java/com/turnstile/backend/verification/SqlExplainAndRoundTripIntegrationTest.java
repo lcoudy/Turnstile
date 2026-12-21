@@ -163,7 +163,7 @@ class SqlExplainAndRoundTripIntegrationTest extends DatabaseIntegrationTest {
     void matrix9b_databaseRoundTripsAreConstantWithoutNPlusOne() {
         // Prepare a second concert with 4 seats so we can compare 1-seat vs 4-seat round-trips cleanly
         Concert secondConcert = concerts.save(Concert.builder()
-                .title("N+1 검증 콘서트 2")
+                .title("N+1 验证演唱会 2")
                 .ticketingStartAt(now().minusDays(1))
                 .build());
         ConcertSchedule secondSchedule = schedules.save(ConcertSchedule.builder()

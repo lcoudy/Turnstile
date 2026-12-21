@@ -41,7 +41,7 @@ public class PaymentController {
                     loginUserId, paymentGroupId, request.groupId());
             throw new TurnstileException(
                     ErrorCode.ACCESS_DENIED,
-                    "결제 토큰의 예약 그룹이 일치하지 않습니다."
+                    "支付令牌中的预约组不匹配。"
             );
         }
 

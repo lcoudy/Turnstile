@@ -67,7 +67,7 @@ public class ReservationService {
                     userId, request.concertId());
             throw new TurnstileException(
                     ErrorCode.ALREADY_HAS_PENDING_RESERVATION,
-                    "해당 콘서트에 결제 대기 중인 내역을 먼저 결제하거나 취소해주세요."
+                    "请先支付或取消该演唱会待支付的预约记录。"
             );
         }
 
@@ -77,20 +77,20 @@ public class ReservationService {
         if (!queueRedisRepository.isActiveUser(concertIdStr, userIdStr)) {
             throw new TurnstileException(
                     ErrorCode.QUEUE_NOT_ACTIVE,
-                    "예매 권한이 없거나 만료되었습니다. (userId: " + userId + ")"
+                    "没有购票权限或权限已过期。(userId: " + userId + ")"
             );
         }
 
         if (request.seatIds() == null || request.seatIds().isEmpty()) {
             log.warn("[Reservation] Reserve Seats | Fail - Empty seat list (userId: {}, concertId: {})",
                     userId, request.concertId());
-            throw new TurnstileException(ErrorCode.INVALID_INPUT_VALUE, "최소 1개 이상의 좌석을 선택해야 합니다.");
+            throw new TurnstileException(ErrorCode.INVALID_INPUT_VALUE, "请至少选择 1 个座位。");
         }
 
         if (request.seatIds().size() > maxSeatsPerUser) {
             throw new TurnstileException(
                     ErrorCode.INVALID_INPUT_VALUE,
-                    "최대 " + maxSeatsPerUser + "석까지만 예매 가능합니다. (요청 좌석 수: " + request.seatIds().size() + ")"
+                    "最多仅可购买 " + maxSeatsPerUser + " 个座位。(请求座位数: " + request.seatIds().size() + ")"
             );
         }
 
@@ -103,14 +103,14 @@ public class ReservationService {
         if (seats.size() != distinctSeatIds.size()) {
             log.warn("[Reservation] Validate Seats | Fail (reason: seat not found, requestedCount: {}, foundCount: {})",
                     distinctSeatIds.size(), seats.size());
-            throw new TurnstileException(ErrorCode.INVALID_INPUT_VALUE, "존재하지 않거나 유효하지 않은 좌석이 포함되어 있습니다.");
+            throw new TurnstileException(ErrorCode.INVALID_INPUT_VALUE, "包含不存在或无效的座位。");
         }
 
         for (SeatBookingDetailDto seat : seats) {
             if (!request.concertId().equals(seat.concertId())) {
                 log.warn("[Reservation] Validate Seats | Fail (reason: concert mismatch, requestedConcertId: {}, actualConcertId: {})",
                         request.concertId(), seat.concertId());
-                throw new TurnstileException(ErrorCode.INVALID_INPUT_VALUE, "요청한 콘서트의 좌석이 아닙니다.");
+                throw new TurnstileException(ErrorCode.INVALID_INPUT_VALUE, "该座位不属于所请求的演唱会。");
             }
         }
 
@@ -122,7 +122,7 @@ public class ReservationService {
         if (uniqueScheduleCount > 1) {
             log.warn("[Reservation] Validate Seats | Fail (reason: cross schedule booking, uniqueScheduleCount: {})",
                     uniqueScheduleCount);
-            throw new TurnstileException(ErrorCode.INVALID_INPUT_VALUE, "서로 다른 회차의 좌석을 섞어서 예매할 수 없습니다.");
+            throw new TurnstileException(ErrorCode.INVALID_INPUT_VALUE, "不能混合预约不同场次的座位。");
         }
 
         LocalDateTime now = MybatisPlusConfig.nowMicros();

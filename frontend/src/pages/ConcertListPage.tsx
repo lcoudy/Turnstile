@@ -26,7 +26,7 @@ export const ConcertListPage = () => {
         const data = await getConcerts();
         setConcerts(data);
       } catch (error) {
-        console.error("[Concert] Fetch List | Error - 콘서트 목록 조회 실패", error);
+        console.error("[Concert] Fetch List | Error - 演唱会列表查询失败", error);
       } finally {
         setIsLoading(false);
       }
@@ -41,7 +41,7 @@ export const ConcertListPage = () => {
 
     // 拦截未到开票时间的进入尝试（提前防御 TICKETING_NOT_OPEN 异常）
     if (now < openTime) {
-      toast.error(`아직 예매가 오픈되지 않았습니다.\n오픈 일시: ${openTime.toLocaleString()}`);
+      toast.error(`尚未开放购票。\n开票时间：${openTime.toLocaleString()}`);
       return;
     }
 
@@ -53,7 +53,7 @@ export const ConcertListPage = () => {
       const data = await getConcertSchedules(concert.id);
       setSchedules(data);
     } catch (error) {
-      console.error("[Concert] Fetch Schedules | Error - 회차 목록 조회 실패", error);
+      console.error("[Concert] Fetch Schedules | Error - 场次列表查询失败", error);
     } finally {
       setIsScheduleLoading(false);
     }
@@ -71,14 +71,14 @@ export const ConcertListPage = () => {
   };
 
   if (isLoading) {
-    return <div className="flex justify-center items-center h-screen text-gray-500">콘서트 정보를 불러오는 중...</div>;
+    return <div className="flex justify-center items-center h-screen text-gray-500">正在加载演唱会信息...</div>;
   }
 
   return (
     <div className="max-w-5xl mx-auto py-12 px-4 flex flex-col md:flex-row gap-8">
       {/* 左侧：演唱会列表区域 */}
       <div className="flex-1">
-        <h1 className="text-2xl font-bold text-gray-800 mb-6">진행 중인 공연</h1>
+        <h1 className="text-2xl font-bold text-gray-800 mb-6">进行中的演出</h1>
         <div className="flex flex-col gap-4">
           {concerts.map((concert) => (
             <div
@@ -92,18 +92,18 @@ export const ConcertListPage = () => {
               <p className="text-gray-500 mt-2 text-sm">{concert.description}</p>
             </div>
           ))}
-          {concerts.length === 0 && <p className="text-gray-500 text-center py-8">현재 예매 가능한 공연이 없습니다.</p>}
+          {concerts.length === 0 && <p className="text-gray-500 text-center py-8">当前暂无可购票的演出。</p>}
         </div>
       </div>
 
       {/* 右侧：场次 (Schedule) 选择区域 */}
       <div className="w-full md:w-96">
-        <h2 className="text-xl font-bold text-gray-800 mb-6">회차 선택</h2>
+        <h2 className="text-xl font-bold text-gray-800 mb-6">选择场次</h2>
         <div className="bg-white rounded-xl border border-gray-200 p-6 min-h-[300px] flex flex-col">
           {!selectedConcert ? (
-            <div className="flex-1 flex items-center justify-center text-gray-400 text-sm">왼쪽에서 공연을 선택해주세요.</div>
+            <div className="flex-1 flex items-center justify-center text-gray-400 text-sm">请先在左侧选择演出。</div>
           ) : isScheduleLoading ? (
-            <div className="flex-1 flex items-center justify-center text-gray-400 text-sm">회차 정보를 불러오는 중...</div>
+            <div className="flex-1 flex items-center justify-center text-gray-400 text-sm">正在加载场次信息...</div>
           ) : (
             <>
               {/* 场次列表 */}
@@ -119,7 +119,7 @@ export const ConcertListPage = () => {
                     }`}
                   >
                     <span className="font-semibold block">{new Date(schedule.date).toLocaleString()}</span>
-                    <span className="text-sm opacity-80 mt-1 block">총 {schedule.totalSeats}석</span>
+                    <span className="text-sm opacity-80 mt-1 block">共 {schedule.totalSeats} 座</span>
                   </button>
                 ))}
               </div>
@@ -132,7 +132,7 @@ export const ConcertListPage = () => {
                   selectedScheduleId ? "bg-blue-600 text-white hover:bg-blue-700" : "bg-gray-200 text-gray-400 cursor-not-allowed"
                 }`}
               >
-                예매하기 (대기열 진입)
+                立即购票（进入排队队列）
               </button>
             </>
           )}

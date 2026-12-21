@@ -37,7 +37,7 @@ public final class ConcurrentTestSupport {
                 futures.add(executor.submit(() -> {
                     ready.countDown();
                     if (!start.await(10, TimeUnit.SECONDS)) {
-                        throw new IllegalStateException("동시 실행 시작 대기 시간 초과");
+                        throw new IllegalStateException("等待并发执行启动超时");
                     }
                     return action.run(taskIndex);
                 }));
@@ -45,7 +45,7 @@ public final class ConcurrentTestSupport {
 
             // 等待所有线程到达执行前就绪状态后统一发出启动信号
             if (!ready.await(10, TimeUnit.SECONDS)) {
-                throw new IllegalStateException("작업 스레드 준비 시간 초과");
+                throw new IllegalStateException("工作线程就绪超时");
             }
             start.countDown();
 
@@ -55,7 +55,7 @@ public final class ConcurrentTestSupport {
             for (Future<T> future : futures) {
                 long remaining = deadline - System.nanoTime();
                 if (remaining <= 0) {
-                    throw new java.util.concurrent.TimeoutException("동시 실행 완료 시간 초과");
+                    throw new java.util.concurrent.TimeoutException("并发执行完成超时");
                 }
                 results.add(future.get(remaining, TimeUnit.NANOSECONDS));
             }
@@ -65,7 +65,7 @@ public final class ConcurrentTestSupport {
             start.countDown();
             executor.shutdownNow();
             if (!executor.awaitTermination(10, TimeUnit.SECONDS)) {
-                throw new IllegalStateException("테스트 작업 스레드가 종료되지 않았습니다.");
+                throw new IllegalStateException("测试工作线程未能终止。");
             }
         }
     }

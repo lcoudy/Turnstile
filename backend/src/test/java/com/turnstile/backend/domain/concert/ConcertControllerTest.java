@@ -47,14 +47,14 @@ class ConcertControllerTest {
     void should_return_concert_list_with_correct_json_structure() throws Exception {
         // given: Mock 演唱会列表响应
         LocalDateTime ticketingTime = LocalDateTime.of(2026, 3, 22, 12, 0);
-        List<ConcertResponse> responses = List.of(new ConcertResponse(1L, "테스트 콘서트", "상세 설명", ticketingTime));
+        List<ConcertResponse> responses = List.of(new ConcertResponse(1L, "测试演唱会", "详细说明", ticketingTime));
         given(concertService.getConcerts()).willReturn(responses);
 
         // when & then: 调用 API 并验证数据
         mockMvc.perform(get("/api/v1/concerts"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(1))
-                .andExpect(jsonPath("$[0].title").value("테스트 콘서트"))
+                .andExpect(jsonPath("$[0].title").value("测试演唱会"))
                 .andExpect(jsonPath("$[0].ticketingStartAt").exists());
     }
 

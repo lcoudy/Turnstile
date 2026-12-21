@@ -33,7 +33,7 @@ class ExceptionInfrastructureTest {
     void turnstileExceptionShouldHoldDetailMessage() {
         // given: 给定错误码与用于调试的详细消息
         ErrorCode errorCode = ErrorCode.INVALID_INPUT_VALUE;
-        String detailMessage = "입력 필드가 누락되었습니다.";
+        String detailMessage = "缺少输入字段。";
 
         // when: 携带详细消息创建异常
         TurnstileException exception = new TurnstileException(errorCode, detailMessage);
@@ -55,6 +55,6 @@ class ExceptionInfrastructureTest {
         // then: HTTP 状态码、内部错误码及消息应与规范一致
         assertThat(response.getStatus()).isEqualTo(HttpStatus.CONFLICT.value());
         assertThat(response.getCode()).isEqualTo("S004");
-        assertThat(response.getMessage()).isEqualTo("이미 선택되었거나 판매 완료된 좌석입니다.");
+        assertThat(response.getMessage()).isEqualTo("该座位已被锁定或已售出。");
     }
 }

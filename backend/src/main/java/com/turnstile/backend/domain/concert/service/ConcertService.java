@@ -139,7 +139,7 @@ public class ConcertService {
                 log.error("[Concert] Cache Serialization | Fail (scheduleId: {}, message: {})", scheduleId, e.getMessage());
                 throw new TurnstileException(
                         ErrorCode.INTERNAL_SERVER_ERROR,
-                        "좌석 캐시 직렬화에 실패했습니다."
+                        "座位缓存序列化失败。"
                 );
             } finally {
                 try {
@@ -175,7 +175,7 @@ public class ConcertService {
         // 达到竞态临界点时安全抛出 429 Too Many Requests 业务异常
         throw new TurnstileException(
                 ErrorCode.TOO_MANY_REQUESTS,
-                "조회 요청이 집중되었습니다. 잠시 후 다시 시도해주세요."
+                "查询请求过于集中，请稍后重试。"
         );
     }
 }

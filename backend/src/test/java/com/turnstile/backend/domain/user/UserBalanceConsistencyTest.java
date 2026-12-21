@@ -54,7 +54,7 @@ class UserBalanceConsistencyTest extends IsolatedIntegrationTest {
         // 创建测试用户并初始化既有缓存键
         user = users.save(User.builder()
                 .username("user-" + UUID.randomUUID())
-                .name("잔액 검증")
+                .name("余额校验")
                 .balance(10000L)
                 .build());
 
@@ -169,7 +169,7 @@ class UserBalanceConsistencyTest extends IsolatedIntegrationTest {
                 start.countDown();
                 firstResult.get(15, TimeUnit.SECONDS);
                 secondResult.get(15, TimeUnit.SECONDS);
-                throw new AssertionError("두 트랜잭션의 초기 조회 대기 실패");
+                throw new AssertionError("等待两个事务完成初始查询失败");
             }
 
             start.countDown();
@@ -200,11 +200,11 @@ class UserBalanceConsistencyTest extends IsolatedIntegrationTest {
 
             try {
                 if (!start.await(10, TimeUnit.SECONDS)) {
-                    throw new IllegalStateException("동시 갱신 시작 대기 실패");
+                    throw new IllegalStateException("等待并发更新启动失败");
                 }
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                throw new IllegalStateException("동시 갱신 대기 중 인터럽트", e);
+                throw new IllegalStateException("等待并发更新期间被中断", e);
             }
 
             return operation.getAsLong();

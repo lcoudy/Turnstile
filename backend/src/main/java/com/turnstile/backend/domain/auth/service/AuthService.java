@@ -30,7 +30,7 @@ public class AuthService {
      */
     public LoginResponse login(LoginRequest request) {
         User user = userRepository.findByUsername(request.username())
-                .orElseThrow(() -> new TurnstileException(ErrorCode.USER_NOT_FOUND, "요청 아이디: " + request.username()));
+                .orElseThrow(() -> new TurnstileException(ErrorCode.USER_NOT_FOUND, "请求账号: " + request.username()));
 
         // 签发 IDENTITY 令牌
         String accessToken = jwtProvider.generateToken(user.getId(), TokenType.IDENTITY);

@@ -29,8 +29,8 @@ export const GNB = () => {
             <div className="flex items-center gap-6">
               {/* 个人信息与实时余额 */}
               <div className="text-sm text-gray-600">
-                <span className="font-semibold text-gray-800">{userInfo.name}</span> 님
-                <span className="ml-4 text-blue-600 font-bold">{userInfo.balance.toLocaleString()} 원</span>
+                <span className="font-semibold text-gray-800">{userInfo.name}</span> 您好
+                <span className="ml-4 text-blue-600 font-bold">{userInfo.balance.toLocaleString()} 元</span>
               </div>
 
               {/* 页面跳转按钮 */}
@@ -38,11 +38,11 @@ export const GNB = () => {
                 onClick={() => navigate("/mypage")}
                 className="text-sm font-bold text-blue-600 bg-blue-50 px-3 py-1.5 rounded-lg hover:bg-blue-100 transition"
               >
-                마이페이지
+                个人中心
               </button>
 
               <button onClick={handleLogout} className="text-sm font-medium text-gray-500 hover:text-gray-800 transition">
-                로그아웃
+                退出登录
               </button>
             </div>
           ) : (
@@ -51,7 +51,7 @@ export const GNB = () => {
               onClick={() => navigate("/login")}
               className="px-4 py-2 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition"
             >
-              로그인
+              登录
             </button>
           )}
         </div>

@@ -43,7 +43,7 @@ class AuthServiceTest {
 
         User mockUser = User.builder()
                 .username(targetUsername)
-                .name("실제 유저")
+                .name("真实用户")
                 .balance(50000L)
                 .build();
         ReflectionTestUtils.setField(mockUser, "id", 1L);
@@ -57,7 +57,7 @@ class AuthServiceTest {
         // then: 验证从 DB 查询出的真实信息是否正确映射
         assertThat(response.userId()).isEqualTo(1L);
         assertThat(response.username()).isEqualTo(targetUsername);
-        assertThat(response.name()).isEqualTo("실제 유저");
+        assertThat(response.name()).isEqualTo("真实用户");
         assertThat(response.balance()).isEqualTo(50000L);
         assertThat(response.accessToken()).isEqualTo("mock-identity-token");
     }
