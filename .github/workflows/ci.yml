@@ -17,7 +17,7 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      # 백엔드 빌드 및 테스트 검증
+      # 后端构建与测试验证
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
@@ -27,7 +27,7 @@ jobs:
       - name: Check Docker
         run: docker info
 
-      # 백엔드 테스트 리포트 업로드
+      # 上传后端测试报告
       - name: Build and Test Backend
         working-directory: backend
         run: |
@@ -44,7 +44,7 @@ jobs:
             backend/build/test-results/test
           if-no-files-found: ignore
 
-      # 프론트엔드 빌드 검증
+      # 前端构建验证
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:

@@ -3,7 +3,7 @@ package com.turnstile.backend.domain.reservation.dto;
 import java.time.LocalDateTime;
 
 /**
- * 좌석 임시 점유 성공 시 반환되는 예약 그룹 정보 및 결제용 토큰 데이터입니다.
+ * 座位临时锁座成功时返回的预约组信息及支付专用令牌数据。
  */
 public record ReservationResponse(
         String groupId,

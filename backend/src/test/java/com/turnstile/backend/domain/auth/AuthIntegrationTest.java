@@ -11,27 +11,27 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /**
- * 로그인부터 3-Tier 권한 API 호출까지의 전체 인증 흐름을 실제 컨텍스트 환경에서 검증합니다.
+ * 在真实上下文环境中验证从登录到三级权限 API 调用的完整认证流程。
  */
 class AuthIntegrationTest extends DatabaseIntegrationTest {
 
     @Test
-    @DisplayName("로그인으로 발급받은 IDENTITY 토큰으로 권한에 맞는 API는 통과하고, 상위 권한 API는 거부되어야 한다")
+    @DisplayName("使用登录签发的 IDENTITY 令牌调用对应权限 API 应通过，调用更高权限 API 应被拒绝")
     void should_handle_tiered_authorization_flow_with_issued_token() throws Exception {
-        // given: DB에 세팅해둔 실제 유저 정보로 로그인 요청 및 응답에서 토큰 추출
+        // given: 使用 DB 中预置的真实用户信息发起登录请求，并从响应中提取令牌
         var login = mockMvc.perform(post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new LoginRequest(userA.getUsername()))))
                 .andExpect(status().isOk()).andReturn();
         String token = objectMapper.readTree(login.getResponse().getContentAsString()).path("accessToken").asText();
 
-        // when & then 1: 발급받은 토큰(IDENTITY)으로 Level 1(유저) 잔액 조회 API 접근 -> 성공(200)
+        // when & then 1: 使用签发的令牌 (IDENTITY) 访问 Level 1（用户）余额查询 API -> 成功 (200)
         mockMvc.perform(get("/api/v1/users/me/balance").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.userId").value(userA.getId()))
                 .andExpect(jsonPath("$.balance").value(10000));
 
-        // when & then 2: 발급받은 토큰(IDENTITY)으로 Level 3(결제) API 접근 -> 권한 부족 실패(403)
+        // when & then 2: 使用签发的令牌 (IDENTITY) 访问 Level 3（支付）API -> 权限不足失败 (403)
         mockMvc.perform(post("/api/v1/payments").header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("A003"));

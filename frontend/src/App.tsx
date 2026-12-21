@@ -9,15 +9,15 @@ import { SeatSelectionPage } from "./pages/SeatSelectionPage";
 import { PaymentPage } from "./pages/PaymentPage";
 import { Toaster } from "react-hot-toast";
 
-// 레이아웃 컴포넌트
+// 布局组件
 const RootLayout = () => {
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
       <Toaster position="top-center" reverseOrder={false} />
-      {/* 상단 공통 네비게이션 바 */}
+      {/* 顶部公共导航栏 */}
       <GNB />
 
-      {/* 메인 콘텐츠 라우팅 영역 */}
+      {/* 主内容路由区域 */}
       <main className="flex flex-1 flex-col">
         <Outlet />
       </main>
@@ -25,17 +25,17 @@ const RootLayout = () => {
   );
 };
 
-// 데이터 라우터 정의
+// 定义数据路由
 const router = createBrowserRouter([
   {
-    element: <RootLayout />, // 전체를 감싸는 껍데기
+    element: <RootLayout />, // 包裹整体的根布局容器
     children: [
       {
         path: "/login",
-        element: <LoginPage />, // 퍼블릭
+        element: <LoginPage />, // 公开页面
       },
       {
-        element: <ProtectedRoute />, // 보호된 구역
+        element: <ProtectedRoute />, // 受保护区域
         children: [
           { path: "/", element: <ConcertListPage /> },
           { path: "/mypage", element: <MyPage /> },
@@ -48,7 +48,7 @@ const router = createBrowserRouter([
   },
 ]);
 
-// 최상위 라우팅 컴포넌트
+// 顶层路由组件
 function App() {
   return <RouterProvider router={router} />;
 }

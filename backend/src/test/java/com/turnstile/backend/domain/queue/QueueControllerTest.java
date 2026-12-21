@@ -27,7 +27,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * 대기열 도메인의 컨트롤러 엔드포인트 동작과 응답 규격을 검증하는 테스트입니다.
+ * 验证队列领域控制器端点行为与响应规范的测试。
  */
 @WebMvcTest(QueueController.class)
 class QueueControllerTest {
@@ -41,21 +41,21 @@ class QueueControllerTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        // 인터셉터 우회 모킹
+        // 绕过拦截器 Mock
         given(authInterceptor.preHandle(any(), any(), any())).willReturn(true);
         given(loginUserArgumentResolver.supportsParameter(any())).willReturn(true);
         given(loginUserArgumentResolver.resolveArgument(any(), any(), any(), any())).willReturn(100L);
     }
 
     @Test
-    @DisplayName("대기열 진입 API 요청 시 정상적으로 진입 상태와 순번을 반환해야 한다")
+    @DisplayName("请求进入队列 API 时应正常返回入队状态和队列位置")
     void should_return_queue_entry_status_on_post_request() throws Exception {
-        // given: 진입 응답 모킹
+        // given: Mock 入队响应
         QueueEntryRequest request = new QueueEntryRequest(1L);
         QueueEntryResponse response = new QueueEntryResponse(1L, 5012L, "WAITING");
         given(queueService.enterQueue(anyLong(), any(QueueEntryRequest.class))).willReturn(response);
 
-        // when & then: JSON 포맷 규격 검증
+        // when & then: 验证 JSON 格式规范
         mockMvc.perform(post("/api/v1/queue/entry")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
@@ -66,13 +66,13 @@ class QueueControllerTest {
     }
 
     @Test
-    @DisplayName("대기열 상태 폴링 API 요청 시 정상적으로 상태와 순번/토큰을 반환해야 한다")
+    @DisplayName("请求队列状态轮询 API 时应正常返回状态及队列位置/令牌")
     void should_return_queue_status_and_token_on_get_request() throws Exception {
-        // given: 폴링 응답 모킹
+        // given: Mock 轮询响应
         QueueStatusResponse response = new QueueStatusResponse(1L, 0L, "ACTIVE", "mock-token");
         given(queueService.getQueueStatus(anyLong(), anyLong())).willReturn(response);
 
-        // when & then: 파라미터 맵핑 및 JSON 포맷 규격 검증
+        // when & then: 验证参数映射及 JSON 格式规范
         mockMvc.perform(get("/api/v1/queue/status")
                         .param("concertId", "1"))
                 .andExpect(status().isOk())
@@ -83,12 +83,12 @@ class QueueControllerTest {
     }
 
     @Test
-    @DisplayName("대기열 진입 시 concertId가 null이면 C001 에러를 반환해야 한다")
+    @DisplayName("进入队列时若 concertId 为 null 应返回 C001 错误")
     void should_return_C001_when_concertId_is_null() throws Exception {
-        // given: 필수 값인 concertId가 null인 요청 객체 생성
+        // given: 创建必填字段 concertId 为 null 的请求对象
         QueueEntryRequest invalidRequest = new QueueEntryRequest(null);
 
-        // when & then: 400 Bad Request 및 ErrorCode.C001 반환 검증
+        // when & then: 验证返回 400 Bad Request 及 ErrorCode.C001
         mockMvc.perform(post("/api/v1/queue/entry")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(invalidRequest)))
@@ -98,12 +98,12 @@ class QueueControllerTest {
     }
 
     @Test
-    @DisplayName("대기열 진입 시 concertId가 양수가 아니면 C001 에러를 반환해야 한다")
+    @DisplayName("进入队列时若 concertId 非正数应返回 C001 错误")
     void should_return_C001_when_concertId_is_not_positive() throws Exception {
-        // given: concertId가 0이거나 음수인 요청 객체 생성
+        // given: 创建 concertId 为 0 或负数的请求对象
         QueueEntryRequest invalidRequest = new QueueEntryRequest(0L);
 
-        // when & then: 400 Bad Request 및 양수 검증 실패 메시지 확인
+        // when & then: 验证返回 400 Bad Request 及正数校验失败消息
         mockMvc.perform(post("/api/v1/queue/entry")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(invalidRequest)))
@@ -113,19 +113,19 @@ class QueueControllerTest {
     }
 
     @Test
-    @DisplayName("대기열 상태가 WAITING일 때 응답 JSON에서 accessToken 키가 완전히 제외되어야 한다")
+    @DisplayName("队列状态为 WAITING 时，响应 JSON 中应完全排除 accessToken 字段")
     void should_exclude_accessToken_from_json_when_status_is_waiting() throws Exception {
-        // given: 폴링 응답 모킹 (WAITING 상태, accessToken은 null)
+        // given: Mock 轮询响应（WAITING 状态，accessToken 为 null）
         QueueStatusResponse response = new QueueStatusResponse(1L, 100L, "WAITING", null);
         given(queueService.getQueueStatus(anyLong(), anyLong())).willReturn(response);
 
-        // when & then: JSON 포맷 규격 검증 (accessToken 필드가 아예 존재하지 않는지 확인)
+        // when & then: 验证 JSON 格式规范（确认 accessToken 字段完全不存在）
         mockMvc.perform(get("/api/v1/queue/status")
                         .param("concertId", "1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.concertId").value(1L))
                 .andExpect(jsonPath("$.status").value("WAITING"))
                 .andExpect(jsonPath("$.rank").value(100L))
-                .andExpect(jsonPath("$.accessToken").doesNotExist()); // 핵심 검증: 키 생략 여부
+                .andExpect(jsonPath("$.accessToken").doesNotExist()); // 核心验证：字段是否省略
     }
 }

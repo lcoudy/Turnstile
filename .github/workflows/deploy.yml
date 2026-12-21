@@ -10,7 +10,7 @@ jobs:
   verify:
     uses: ./.github/workflows/ci.yml
 
-  # 도커 이미지 빌드 및 Docker Hub 푸시
+  # 构建 Docker 镜像并推送至 Docker Hub
   build-and-push:
     needs: verify
     runs-on: ubuntu-latest
@@ -43,7 +43,7 @@ jobs:
           push: true
           tags: ${{ secrets.DOCKER_USERNAME }}/turnstile-frontend:latest
 
-  # EC2 서버 접속 및 실행
+  # 连接 EC2 服务器并部署运行
   deploy-to-ec2:
     needs: build-and-push
     runs-on: ubuntu-latest

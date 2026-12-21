@@ -13,14 +13,14 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
- * 시스템 전역에서 발생하는 예외를 가로채어 공통된 응답 규격으로 변환하는 핸들러입니다.
+ * 拦截系统全局发生的异常并转换为统一响应格式的处理器。
  */
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
     /**
-     * 비즈니스 로직 수행 중 발생하는 도메인 전용 예외를 처리합니다.
+     * 处理业务逻辑执行期间抛出的领域专用异常。
      */
     @ExceptionHandler(TurnstileException.class)
     protected ResponseEntity<ErrorResponse> handleTurnstileException(TurnstileException e) {
@@ -39,7 +39,7 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * 클라이언트가 존재하지 않는 API 엔드포인트 예외를 404 에러로 응답합니다.
+     * 将客户端访问不存在 API 端点的异常以 404 错误响应。
      */
     @ExceptionHandler(NoResourceFoundException.class)
     protected ResponseEntity<ErrorResponse> handleNoResourceFoundException(NoResourceFoundException e) {
@@ -51,7 +51,7 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * 엔드포인트는 존재하지만, GET/POST 등 요청 메서드가 일치하지 않은 예외를 405 에러로 응답합니다.
+     * 端点存在但 GET/POST 等请求方法不匹配时，以 405 错误响应。
      */
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     protected ResponseEntity<ErrorResponse> handleMethodNotSupportedException(HttpRequestMethodNotSupportedException e) {
@@ -63,7 +63,7 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * {@code @Valid} 어노테이션에 의한 DTO 파라미터 유효성 검증 실패 예외를 처리합니다.
+     * 处理由 {@code @Valid} 注解触发的 DTO 参数校验失败异常。
      */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     protected ResponseEntity<ErrorResponse> handleValidationException(MethodArgumentNotValidException e) {
@@ -74,7 +74,7 @@ public class GlobalExceptionHandler {
 
         log.warn("[Global] Validation Exception | Fail - Code: {} (message: {})", ErrorCode.INVALID_INPUT_VALUE.getCode(), errorMessage);
 
-        // ErrorResponse의 Builder를 사용하여 구체적인 에러 메시지 주입
+        // 使用 ErrorResponse 的 Builder 注入具体错误消息
         return ResponseEntity
                 .status(ErrorCode.INVALID_INPUT_VALUE.getStatus())
                 .body(ErrorResponse.builder()
@@ -85,7 +85,7 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * JSON 파싱 실패 및 필수 요청 파라미터 누락·타입 불일치 예외를 400 에러로 응답합니다.
+     * 将 JSON 解析失败以及必填请求参数缺失或类型不匹配的异常以 400 错误响应。
      */
     @ExceptionHandler({
             HttpMessageNotReadableException.class,
@@ -101,7 +101,7 @@ public class GlobalExceptionHandler {
 
 
     /**
-     * 데이터베이스 비관적 락 경합으로 인해 발생하는 동시성 충돌 예외를 409 에러로 응답합니다.
+     * 将因数据库悲观锁竞态导致的并发冲突异常以 409 错误响应。
      */
     @ExceptionHandler(PessimisticLockingFailureException.class)
     protected ResponseEntity<ErrorResponse> handleLockConflict(
@@ -115,7 +115,7 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * 처리되지 않은 최상위 시스템 예외를 500 에러로 응답합니다.
+     * 将未处理的顶层系统异常以 500 错误响应。
      */
     @ExceptionHandler(Exception.class)
     protected ResponseEntity<ErrorResponse> handleException(Exception e) {

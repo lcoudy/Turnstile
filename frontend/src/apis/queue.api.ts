@@ -14,7 +14,7 @@ export interface QueueStatusResponse {
 }
 
 /**
- * 대기열 진입 요청
+ * 请求进入队列
  */
 export const enterQueue = async (concertId: number): Promise<QueueEntryResponse> => {
   const response = await apiClient.post("/queue/entry", { concertId });
@@ -22,7 +22,7 @@ export const enterQueue = async (concertId: number): Promise<QueueEntryResponse>
 };
 
 /**
- * 대기열 순번 및 ACTIVE 전환 여부 확인 (Polling 대상)
+ * 查询队列排位及是否转为 ACTIVE（轮询目标）
  */
 export const getQueueStatus = async (concertId: number): Promise<QueueStatusResponse> => {
   const response = await apiClient.get("/queue/status", {

@@ -81,7 +81,7 @@ class ConcertCacheIntegrationTest extends IsolatedIntegrationTest {
 
     @BeforeEach
     void prepare() {
-        // 테스트 격리를 위한 기존 데이터 및 Redis 키 초기화
+        // 初始化现有数据及 Redis 键以实现测试隔离
         payments.deleteAllInBatch();
         reservations.deleteAllInBatch();
         seats.deleteAllInBatch();
@@ -149,7 +149,7 @@ class ConcertCacheIntegrationTest extends IsolatedIntegrationTest {
         TransactionTemplate transaction = new TransactionTemplate(transactionManager);
 
         transaction.executeWithoutResult(status -> {
-            // 스케줄러 자동 실행은 차단하고 실제 복구 메서드를 명시적 트랜잭션 내에서 호출
+            // 禁用定时调度器自动执行，在显式事务内调用实际恢复方法
             new SeatHoldScheduler(seats, reservations, events).recoverExpiredSeats();
 
             if (rollback) {
@@ -182,12 +182,12 @@ class ConcertCacheIntegrationTest extends IsolatedIntegrationTest {
     }
 
     @Test
-    @DisplayName("좌석 목록 반복 조회 시 캐시가 적중하여 DB를 1회만 조회하고 설정된 TTL이 적용되어야 한다")
+    @DisplayName("重复查询座位列表时应命中缓存，仅查询 DB 1 次并应用配置的 TTL")
     void should_hit_cache_and_apply_configured_ttl() {
         assertThat(state()).isEqualTo("AVAILABLE");
         assertThat(state()).isEqualTo("AVAILABLE");
 
-        // then: DB 조회 1회 발생 및 설정된 TTL(2초 이하) 적용 검증
+        // then: 验证仅发生 1 次 DB 查询且应用了配置的 TTL（2 秒以内）
         verify(seats, times(1)).findAllByScheduleId(schedule.getId());
 
         Long ttl = redis.getExpire(cacheKey, TimeUnit.MILLISECONDS);
@@ -196,14 +196,14 @@ class ConcertCacheIntegrationTest extends IsolatedIntegrationTest {
     }
 
     @Test
-    @DisplayName("좌석 점유 및 결제 완료 시 대상 회차의 캐시만 무효화되고 타 회차 캐시는 유지되어야 한다")
+    @DisplayName("锁定座位及完成支付时应仅使目标场次的缓存失效，并保留其他场次缓存")
     void should_evict_only_target_cache_on_hold_and_payment() {
-        // given: 대상 회차 및 타 회차 캐시 사전 적재
+        // given: 预先加载目标场次及其他场次缓存
         assertThat(state()).isEqualTo("AVAILABLE");
         redis.expire(cacheKey, Duration.ofSeconds(30));
         redis.opsForValue().set(otherKey, "other-schedule", Duration.ofSeconds(30));
 
-        // when & then: 좌석 점유 시 대상 캐시 무효화, 타 회차 캐시 유지 및 HOLD 상태 반영 검증
+        // when & then: 验证锁定座位时目标缓存失效、其他场次缓存保留且反映 HOLD 状态
         ReservationResponse reserved = reserve(userA);
 
         assertThat(redis.hasKey(cacheKey)).isFalse();
@@ -212,7 +212,7 @@ class ConcertCacheIntegrationTest extends IsolatedIntegrationTest {
 
         redis.expire(cacheKey, Duration.ofSeconds(30));
 
-        // when & then: 결제 완료 시 대상 캐시 무효화, 타 회차 캐시 유지 및 SOLD 상태 반영 검증
+        // when & then: 验证完成支付时目标缓存失效、其他场次缓存保留且反映 SOLD 状态
         paymentService.processPayment(
                 userA.getId(),
                 new PaymentRequest(reserved.groupId(), 1000L, concert.getId())
@@ -224,19 +224,19 @@ class ConcertCacheIntegrationTest extends IsolatedIntegrationTest {
     }
 
     @Test
-    @DisplayName("만료된 점유 좌석 복구 트랜잭션이 커밋되면 좌석 상태가 초기화되고 캐시가 무효화되어야 한다")
+    @DisplayName("恢复已过期锁座的事务提交后，应重置座位状态并使缓存失效")
     void should_evict_cache_after_commit_when_recovering_expired_hold() {
-        // given: 좌석 점유 후 만료 시점 경과 처리
+        // given: 锁定座位后将锁座时间设为已过期
         reserve(userA);
         assertThat(state()).isEqualTo("HOLD");
         redis.expire(cacheKey, Duration.ofSeconds(30));
 
         makeHoldExpired();
 
-        // when: 만료 좌석 복구 실행 및 커밋
+        // when: 执行过期座位恢复并提交
         runRecovery(false);
 
-        // then: 캐시 무효화, 좌석 AVAILABLE 복구 및 예약 EXPIRED 상태 변경 검증
+        // then: 验证缓存失效、座位恢复为 AVAILABLE 且预约状态更新为 EXPIRED
         assertThat(redis.hasKey(cacheKey)).isFalse();
         assertThat(state()).isEqualTo("AVAILABLE");
 
@@ -244,9 +244,9 @@ class ConcertCacheIntegrationTest extends IsolatedIntegrationTest {
     }
 
     @Test
-    @DisplayName("만료 좌석 복구 트랜잭션이 롤백되면 기존 캐시와 점유 상태가 그대로 유지되어야 한다")
+    @DisplayName("恢复过期座位的事务回滚时，原有缓存和锁座状态应保持不变")
     void should_keep_cache_and_hold_state_when_recovery_rolls_back() {
-        // given: 좌석 점유 후 만료 시점 경과 및 기존 캐시 값 확보
+        // given: 锁定座位后使其过期并获取原有缓存值
         reserve(userA);
         assertThat(state()).isEqualTo("HOLD");
         redis.expire(cacheKey, Duration.ofSeconds(30));
@@ -255,10 +255,10 @@ class ConcertCacheIntegrationTest extends IsolatedIntegrationTest {
 
         makeHoldExpired();
 
-        // when: 만료 좌석 복구 실행 후 강제 롤백
+        // when: 执行过期座位恢复后强制回滚
         runRecovery(true);
 
-        // then: 기존 캐시 데이터, 좌석 HOLD 상태 및 예약 PENDING 상태 유지 검증
+        // then: 验证原有缓存数据、座位 HOLD 状态及预约 PENDING 状态保持不变
         assertThat(redis.opsForValue().get(cacheKey)).isEqualTo(before);
 
         assertThat(seats.findById(seat.getId()).orElseThrow().getStatus()).isEqualTo(SeatStatus.HOLD);
@@ -267,9 +267,9 @@ class ConcertCacheIntegrationTest extends IsolatedIntegrationTest {
     }
 
     @Test
-    @DisplayName("분산 락 만료 이후 뒤늦게 작업을 마친 기존 소유자는 타인의 신규 락을 해제할 수 없어야 한다")
+    @DisplayName("分布式锁过期后延迟完成任务的原持有者不能释放他人的新锁")
     void should_not_delete_replacement_lock_by_expired_owner() throws Exception {
-        // given: 첫 번째 조회 스레드가 DB 조회 지점에서 지연되도록 설정
+        // given: 配置首个查询线程在 DB 查询节点处阻塞延迟
         CountDownLatch read = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
         blockFirstSeatRead(read, release);
@@ -281,7 +281,7 @@ class ConcertCacheIntegrationTest extends IsolatedIntegrationTest {
                     executor.submit(() -> concertService.getSeats(schedule.getId()));
 
             if (!read.await(5, TimeUnit.SECONDS)) {
-                // 작업이 예외로 종료된 경우 실제 원인을 즉시 노출
+                // 若任务因异常终止则立即暴露真实原因
                 future.get(1, TimeUnit.SECONDS);
 
                 throw new AssertionError(
@@ -292,7 +292,7 @@ class ConcertCacheIntegrationTest extends IsolatedIntegrationTest {
             String firstToken = redis.opsForValue().get(lockKey);
             assertThat(firstToken).isNotBlank().isNotEqualTo("locked");
 
-            // when: 기존 락 TTL 만료 대기 후 새로운 소유자가 동일 키의 락을 선점하고 기존 스레드 재개
+            // when: 等待原锁 TTL 过期后，由新持有者抢占同一键的锁并恢复原线程执行
             Thread.sleep(3200);
 
             assertThat(redis.opsForValue().setIfAbsent(
@@ -304,7 +304,7 @@ class ConcertCacheIntegrationTest extends IsolatedIntegrationTest {
             release.countDown();
             future.get(5, TimeUnit.SECONDS);
 
-            // then: 기존 소유자 종료 후에도 신규 소유자의 락 토큰이 삭제되지 않고 유지되는지 검증
+            // then: 验证原持有者结束后，新持有者的锁令牌未被删除且保持不变
             assertThat(redis.opsForValue().get(lockKey)).isEqualTo("replacement-owner");
         } finally {
             release.countDown();
@@ -313,9 +313,9 @@ class ConcertCacheIntegrationTest extends IsolatedIntegrationTest {
     }
 
     @Test
-    @DisplayName("지연된 조회로 구 상태 캐시가 재적재되어도 DB 낙관적 검증으로 중복 점유를 차단하고 TTL 만료 후 최신 상태를 복구해야 한다")
+    @DisplayName("即使延迟查询将旧状态回填缓存，DB 乐观校验仍应拦截重复锁座并在 TTL 过期后恢复最新状态")
     void should_reject_duplicate_hold_and_recover_from_stale_cache_refill() throws Exception {
-        // given: 첫 번째 조회 스레드가 AVAILABLE 상태를 읽은 뒤 지연되도록 설정
+        // given: 配置首个查询线程读取 AVAILABLE 状态后阻塞延迟
         CountDownLatch read = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
         blockFirstSeatRead(read, release);
@@ -326,7 +326,7 @@ class ConcertCacheIntegrationTest extends IsolatedIntegrationTest {
             Future<SeatListResponse> future = executor.submit(() -> concertService.getSeats(schedule.getId()));
 
             if (!read.await(5, TimeUnit.SECONDS)) {
-                // 작업이 예외로 종료된 경우 실제 원인을 즉시 노출
+                // 若任务因异常终止则立即暴露真实原因
                 future.get(1, TimeUnit.SECONDS);
 
                 throw new AssertionError(
@@ -334,18 +334,18 @@ class ConcertCacheIntegrationTest extends IsolatedIntegrationTest {
                 );
             }
 
-            // 조회 스레드가 AVAILABLE을 읽은 직후 선행 예약이 커밋되어 캐시 무효화 실행
+            // 查询线程读取 AVAILABLE 后，先行预约立即提交并触发缓存失效
             reserve(userA);
             assertThat(redis.hasKey(cacheKey)).isFalse();
 
-            // when: 지연되었던 조회 스레드가 재개되어 이전 AVAILABLE 목록을 캐시에 재적재
+            // when: 恢复被延迟的查询线程，使其将旧的 AVAILABLE 列表回填至缓存
             release.countDown();
 
             assertThat(future.get(5, TimeUnit.SECONDS).seats().getFirst().status()).isEqualTo("AVAILABLE");
 
             assertThat(state()).isEqualTo("AVAILABLE");
 
-            // then: 캐시가 AVAILABLE로 보이더라도 실제 DB 조건부 업데이트 단계에서 중복 점유 차단 검증
+            // then: 即使缓存显示为 AVAILABLE，验证实际 DB 条件更新阶段仍能拦截重复锁座
             TurnstileException error = assertThrows(
                     TurnstileException.class,
                     () -> reserve(userB)
@@ -356,7 +356,7 @@ class ConcertCacheIntegrationTest extends IsolatedIntegrationTest {
 
             assertThat(seats.findById(seat.getId()).orElseThrow().getStatus()).isEqualTo(SeatStatus.HOLD);
 
-            // then: 설정된 짧은 TTL 만료 후 캐시가 제거되고 DB 기준 HOLD 상태로 정상 복구되는지 검증
+            // then: 验证配置的短 TTL 过期后缓存被清除，并按 DB 状态正常恢复为 HOLD
             long started = System.nanoTime();
             long deadline = started + TimeUnit.SECONDS.toNanos(5);
 

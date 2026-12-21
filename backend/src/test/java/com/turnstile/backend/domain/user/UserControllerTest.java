@@ -28,7 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * 유저 도메인의 컨트롤러 엔드포인트 동작과 응답 규격을 검증하는 테스트입니다.
+ * 验证用户领域控制器端点行为及响应规范的测试。
  */
 @WebMvcTest(
         controllers = UserController.class,
@@ -57,12 +57,12 @@ class UserControllerTest {
     }
 
     @Test
-    @DisplayName("잔액 조회 성공 시 인증된 사용자의 200 상태 코드와 잔액 데이터를 반환해야 한다")
+    @DisplayName("查询余额成功时，应返回已认证用户的 200 状态码及余额数据")
     void should_return_balance_using_authenticated_user() throws Exception {
-        // given: 인증된 사용자의 잔액 응답 모킹
+        // given: 模拟已认证用户的余额响应
         given(userService.getBalance(1L)).willReturn(1000L);
 
-        // when & then: API 호출 및 응답 검증
+        // when & then: 调用 API 并验证响应
         mockMvc.perform(get("/api/v1/users/me/balance")
                         .header("Authorization", authorization(1L)))
                 .andExpect(status().isOk())
@@ -73,13 +73,13 @@ class UserControllerTest {
     }
 
     @Test
-    @DisplayName("잔액 충전 성공 시 각 사용자 본인의 200 상태 코드와 합산된 잔액 데이터를 반환해야 한다")
+    @DisplayName("余额充值成功时，应为各自用户返回 200 状态码及累计后的余额数据")
     void should_charge_own_balance_for_each_user() throws Exception {
-        // given: 사용자별 충전 결과 모킹
+        // given: 模拟各用户的充值结果
         given(userService.chargeBalance(1L, 100L)).willReturn(1100L);
         given(userService.chargeBalance(2L, 100L)).willReturn(2100L);
 
-        // when & then: 각 사용자 토큰으로 API 호출 및 응답 검증
+        // when & then: 使用各用户令牌调用 API 并验证响应
         mockMvc.perform(patch("/api/v1/users/me/balance")
                         .header("Authorization", authorization(1L))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -101,12 +101,12 @@ class UserControllerTest {
     }
 
     @Test
-    @DisplayName("요청 본문에 다른 userId가 포함되어도 인증된 본인 계좌로 충전되어야 한다")
+    @DisplayName("即使请求体中包含其他 userId，也应为已认证用户本人账户充值")
     void should_ignore_body_user_id_and_charge_authenticated_user() throws Exception {
-        // given: 본인 계좌 충전 결과 모킹
+        // given: 模拟本人账户充值结果
         given(userService.chargeBalance(1L, 100L)).willReturn(1100L);
 
-        // when & then: 본문에 다른 userId를 포함하여 API 호출 및 본인 ID 응답 검증
+        // when & then: 请求体携带其他 userId 调用 API 并验证返回本人 ID
         mockMvc.perform(patch("/api/v1/users/me/balance")
                         .header("Authorization", authorization(1L))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -118,9 +118,9 @@ class UserControllerTest {
     }
 
     @Test
-    @DisplayName("인증 토큰이 누락된 충전 요청 시 401 상태 코드를 반환해야 한다")
+    @DisplayName("缺少认证令牌的充值请求应返回 401 状态码")
     void should_reject_when_token_is_missing() throws Exception {
-        // when & then: Authorization 헤더 없이 API 호출 시 401 응답 및 서비스 미호출 검증
+        // when & then: 不携带 Authorization 请求头调用 API，验证返回 401 且未调用服务
         mockMvc.perform(patch("/api/v1/users/me/balance")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"amount\":100}"))
@@ -130,9 +130,9 @@ class UserControllerTest {
     }
 
     @Test
-    @DisplayName("기존 userId 경로 변수 기반 충전 엔드포인트 호출 시 404 또는 405 상태 코드를 반환해야 한다")
+    @DisplayName("调用原有基于 userId 路径变量的充值端点时，应返回 404 或 405 状态码")
     void should_reject_removed_user_id_path() throws Exception {
-        // when & then: 제거된 경로로 API 호출 시 404/405 응답 및 서비스 미호출 검증
+        // when & then: 调用已移除的路径，验证返回 404/405 且未调用服务
         mockMvc.perform(patch("/api/v1/users/2/balance")
                         .header("Authorization", authorization(1L))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -145,9 +145,9 @@ class UserControllerTest {
     }
 
     @Test
-    @DisplayName("충전 금액이 0 이하인 경우 400 상태 코드를 반환해야 한다")
+    @DisplayName("充值金额小于等于 0 时应返回 400 状态码")
     void should_reject_when_charge_amount_is_zero() throws Exception {
-        // when & then: 유효하지 않은 금액(0)으로 API 호출 시 400 응답 및 서비스 미호출 검증
+        // when & then: 使用无效金额(0)调用 API，验证返回 400 且未调用服务
         mockMvc.perform(patch("/api/v1/users/me/balance")
                         .header("Authorization", authorization(1L))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -158,14 +158,14 @@ class UserControllerTest {
     }
 
     @Test
-    @DisplayName("시연용 잔액 충전 기능이 비활성화된 경우 403 상태 코드를 반환해야 한다")
+    @DisplayName("演示用余额充值功能被禁用时应返回 403 状态码")
     void should_reject_when_demo_charge_is_disabled() throws Exception {
-        // given: 시연용 잔액 충전 비활성화 설정
+        // given: 关闭演示用余额充值开关
         ReflectionTestUtils.setField(
                 userController, "balanceChargeEnabled", false);
 
         try {
-            // when & then: API 호출 시 403 응답 및 서비스 미호출 검증
+            // when & then: 调用 API 验证返回 403 且未调用服务
             mockMvc.perform(patch("/api/v1/users/me/balance")
                             .header("Authorization", authorization(1L))
                             .contentType(MediaType.APPLICATION_JSON)

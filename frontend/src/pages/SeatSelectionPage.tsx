@@ -34,8 +34,8 @@ const SeatButton = memo(({ seat, isSelected, onToggle }: SeatButtonProps) => {
 });
 
 /**
- * 특정 회차의 좌석 배치도를 조회하고, 원하는 좌석을 선택하여 임시 점유(예약)를 요청하는 페이지입니다.
- * 성공 시 예약 확정을 위한 1회성 PAYMENT 토큰을 획득합니다.
+ * 查询指定场次的座位布局图，选择心仪座位并请求临时锁座（预约）的页面。
+ * 成功后获取用于确认预约的一次性 PAYMENT 令牌。
  */
 export const SeatSelectionPage = () => {
   const location = useLocation();
@@ -51,15 +51,15 @@ export const SeatSelectionPage = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isReserving, setIsReserving] = useState(false);
 
-  // 최신 선택 좌석 정보를 들고 있을 Ref 생성
+  // 创建用于保存最新已选座位信息的 Ref
   const selectedIdsRef = useRef<number[]>([]);
 
-  // selectedSeatIds 상태가 변할 때마다 Ref를 동기화
+  // 每当 selectedSeatIds 状态变化时同步更新 Ref
   useEffect(() => {
     selectedIdsRef.current = selectedSeatIds;
   }, [selectedSeatIds]);
 
-  // 동시성 경합 실패 시 즉각적인 화면 동기화를 위해 좌석 조회 로직을 분리
+  // 为在并发竞态失败时立即同步界面，拆分出座位查询逻辑
   const fetchSeats = useCallback(async () => {
     if (!scheduleId) return;
     try {
@@ -76,13 +76,13 @@ export const SeatSelectionPage = () => {
   }, [scheduleId]);
 
   useEffect(() => {
-    // 결제 완료 후 등 queueToken이 지워진 상태로 뒤로가기 진입 시 즉시 추방
+    // 支付完成后等 queueToken 已清除的情况下，若通过浏览器后退进入则立即跳回首页
     if (!queueToken) {
       navigate("/", { replace: true });
       return;
     }
 
-    // scheduleId와 concertId 둘 다 없을 경우 방어 (비정상 접근 차단)
+    // 防御 scheduleId 与 concertId 均缺失的情况（拦截异常访问）
     if (!scheduleId || !concertId) {
       toast.error("잘못된 접근입니다.");
       navigate("/");
@@ -91,33 +91,33 @@ export const SeatSelectionPage = () => {
     fetchSeats();
   }, [scheduleId, concertId, fetchSeats, navigate, queueToken]);
 
-  // 다중 좌석 선택 토글
+  // 多座位选择切换
   const toggleSeatSelection = useCallback((seatId: number) => {
     const currentSelected = selectedIdsRef.current;
     const isCurrentlySelected = currentSelected.includes(seatId);
 
     if (isCurrentlySelected) {
-      // 이미 선택된 좌석이면 해제
+      // 若该座位已被选中则取消选择
       setSelectedSeatIds((prev) => prev.filter((id) => id !== seatId));
     } else {
-      // 새로운 좌석 선택 시도
+      // 尝试选择新座位
       if (currentSelected.length >= 4) {
         toast.error("최대 4석까지만 예매할 수 있습니다.", { id: "max-seat-limit" });
         return;
       }
-      // 검증 통과 시 상태 업데이트
+      // 校验通过后更新状态
       setSelectedSeatIds((prev) => [...prev, seatId]);
     }
   }, []);
 
-  // 선택한 좌석 임시 점유(예약) 요청 로직
+  // 请求临时锁座（预约）所选座位的逻辑
   const handleReservation = async () => {
     if (selectedSeatIds.length === 0 || !concertId) return;
 
     try {
       setIsReserving(true);
 
-      // 백엔드 DB의 Row Lock 순서를 강제하여 교착 상태(Deadlock)를 방어하기 위한 오름차순 정렬
+      // 升序排序以强制统一后端数据库行锁 (Row Lock) 顺序，防止死锁 (Deadlock)
       const sortedSeatIds = [...selectedSeatIds].sort((a, b) => a - b);
 
       const res = await reserveSeats({
@@ -126,10 +126,10 @@ export const SeatSelectionPage = () => {
       });
 
       console.log("[Reservation] Reserve Seats | Success - 좌석 임시 점유 성공 (GroupId 발급)");
-      // 좌석 점유 성공 시에만 제공되는 최종 결제용 1회성 권한(PAYMENT) 토큰 등록
+      // 注册仅在锁座成功时签发的最终支付用一次性权限 (PAYMENT) 令牌
       setPaymentToken(res.accessToken);
 
-      // 결제 페이지 라우팅 (결제 만료 시간 및 총액 파라미터 전달)
+      // 跳转至支付页面（传递支付过期时间及总金额参数）
       navigate("/payment", {
         state: {
           groupId: res.groupId,
@@ -151,7 +151,7 @@ export const SeatSelectionPage = () => {
           return;
         }
 
-        // 타인에 의해 찰나의 순간 선점된 경우(CAS 실패 S004) 화면 최신화 및 재시도 유도
+        // 若瞬间被他人抢先锁座（CAS 失败 S004），刷新座位图并引导重试
         if (errorCode === "S004") {
           toast.error("이미 선택되었거나 예매 중인 좌석이 포함되어 있습니다.\n좌석표를 다시 불러옵니다.", { duration: 3000 });
           setSelectedSeatIds([]);
@@ -178,7 +178,7 @@ export const SeatSelectionPage = () => {
 
   return (
     <div className="max-w-5xl mx-auto py-12 px-4 flex flex-col md:flex-row gap-8">
-      {/* 좌측: 무대(STAGE) 및 좌석 배치도 그리드 영역 */}
+      {/* 左侧：舞台 (STAGE) 及座位布局图网格区域 */}
       <div className="flex-1 bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-2xl font-bold text-gray-800">좌석 선택</h1>
@@ -190,21 +190,21 @@ export const SeatSelectionPage = () => {
           </button>
         </div>
 
-        {/* STAGE 표시 */}
+        {/* STAGE 标识 */}
         <div className="w-full bg-gray-200 text-gray-500 text-center py-4 rounded-xl mb-12 font-bold tracking-[0.5em]">STAGE</div>
 
-        {/* 촘촘한 Flex 래핑을 활용한 좌석 그리드 렌더링 */}
+        {/* 使用紧凑 Flex 换行渲染座位网格 */}
         <div className="flex flex-wrap gap-2 justify-center max-h-[500px] overflow-y-auto p-2">
-          {/* 분리된 SeatButton 컴포넌트 렌더링 */}
+          {/* 渲染拆分后的 SeatButton 组件 */}
           {seats.map((seat) => (
             <SeatButton key={seat.seatId} seat={seat} isSelected={selectedSeatIds.includes(seat.seatId)} onToggle={toggleSeatSelection} />
           ))}
         </div>
       </div>
 
-      {/* 우측: 상태 범례, 선택 좌석 정보 및 결제 진행 영역 */}
+      {/* 右侧：状态图例、已选座位信息及支付操作区域 */}
       <div className="w-full md:w-96 flex flex-col gap-6">
-        {/* 범례 (Legend) */}
+        {/* 图例 (Legend) */}
         <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex justify-between">
           <div className="flex flex-col items-center gap-2">
             <div className="w-6 h-6 border border-gray-300 bg-gray-50 rounded-t-md"></div>
@@ -224,7 +224,7 @@ export const SeatSelectionPage = () => {
           </div>
         </div>
 
-        {/* 선택 내역 및 금액 합산 내역 */}
+        {/* 已选座位明细及金额汇总区域 */}
         <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex-1 flex flex-col">
           <h2 className="text-lg font-bold text-gray-800 mb-4">선택 좌석 내역</h2>
           <div className="flex-1">

@@ -6,7 +6,7 @@ import jakarta.validation.constraints.Positive;
 import java.util.List;
 
 /**
- * 좌석 예약을 요청하기 위한 클라이언트 입력 데이터입니다.
+ * 客户端发起座位预约请求时的输入数据。
  */
 public record ReservationRequest(
         @NotNull(message = "concertId는 필수 값입니다.")

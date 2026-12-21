@@ -54,14 +54,14 @@ class SeatRepositoryTest extends RepositoryIntegrationTest {
     }
 
     @Test
-    @DisplayName("좌석이 AVAILABLE 상태일 때만 HOLD로 상태가 안전하게 업데이트되어야 한다")
+    @DisplayName("仅当座位为 AVAILABLE 状态时才安全更新为 HOLD 状态")
     void should_update_status_to_hold_when_seat_is_available() {
         assertThat(repository.holdSeatsConditionally(List.of(seatId), userId, LocalDateTime.now().plusMinutes(5))).isEqualTo(1);
         assertThat(repository.findById(seatId).orElseThrow().getStatus()).isEqualTo(SeatStatus.HOLD);
     }
 
     @Test
-    @DisplayName("이미 누군가 점유한 HOLD 상태인 좌석에 접근하면 업데이트를 거부하고 0을 반환해야 한다")
+    @DisplayName("访问已被他人锁定的 HOLD 状态座位时应拒绝更新并返回 0")
     void should_return_zero_when_seat_is_already_held() {
         var expiry = LocalDateTime.now().plusMinutes(5);
         repository.holdSeatsConditionally(List.of(seatId), userId, expiry);
@@ -70,7 +70,7 @@ class SeatRepositoryTest extends RepositoryIntegrationTest {
     }
 
     @Test
-    @DisplayName("만료 시간이 지난 HOLD 상태의 좌석을 AVAILABLE 상태로 일괄 변경해야 한다")
+    @DisplayName("应将超过过期时间的 HOLD 状态座位批量恢复为 AVAILABLE 状态")
     void should_release_expired_seats() {
         repository.holdSeatsConditionally(List.of(seatId), userId, LocalDateTime.now().minusMinutes(10));
 
@@ -82,7 +82,7 @@ class SeatRepositoryTest extends RepositoryIntegrationTest {
     }
 
     @Test
-    @DisplayName("만료된 좌석이 존재하는 회차(Schedule) ID 목록을 정확히 식별해야 한다")
+    @DisplayName("应准确识别存在过期座位的场次 (Schedule) ID 列表")
     void should_find_schedule_ids_by_expired_seats() {
         repository.holdSeatsConditionally(List.of(seatId), userId, LocalDateTime.now().minusMinutes(10));
 

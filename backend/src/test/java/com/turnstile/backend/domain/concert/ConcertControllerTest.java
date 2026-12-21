@@ -26,7 +26,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * 콘서트 도메인의 컨트롤러 엔드포인트 동작과 응답 규격을 검증하는 테스트입니다.
+ * 验证演唱会领域控制器端点行为与响应规范的测试。
  */
 @WebMvcTest(ConcertController.class)
 class ConcertControllerTest {
@@ -43,14 +43,14 @@ class ConcertControllerTest {
     }
 
     @Test
-    @DisplayName("콘서트 목록 조회 시 올바른 JSON 구조와 데이터를 반환해야 한다")
+    @DisplayName("查询演唱会列表时应返回正确的 JSON 结构与数据")
     void should_return_concert_list_with_correct_json_structure() throws Exception {
-        // given: 콘서트 목록 응답 모킹
+        // given: Mock 演唱会列表响应
         LocalDateTime ticketingTime = LocalDateTime.of(2026, 3, 22, 12, 0);
         List<ConcertResponse> responses = List.of(new ConcertResponse(1L, "테스트 콘서트", "상세 설명", ticketingTime));
         given(concertService.getConcerts()).willReturn(responses);
 
-        // when & then: API 호출 및 데이터 검증
+        // when & then: 调用 API 并验证数据
         mockMvc.perform(get("/api/v1/concerts"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(1))
@@ -59,14 +59,14 @@ class ConcertControllerTest {
     }
 
     @Test
-    @DisplayName("특정 콘서트의 회차 목록 조회 시 올바른 데이터를 반환해야 한다")
+    @DisplayName("查询指定演唱会的场次列表时应返回正确的数据")
     void should_return_schedule_list_for_specific_concert() throws Exception {
-        // given: 회차 목록 응답 모킹
+        // given: Mock 场次列表响应
         Long concertId = 1L;
         List<ConcertScheduleResponse> responses = List.of(new ConcertScheduleResponse(10L, LocalDateTime.now(), 5000));
         given(concertService.getSchedules(concertId)).willReturn(responses);
 
-        // when & then: API 호출 및 데이터 검증
+        // when & then: 调用 API 并验证数据
         mockMvc.perform(get("/api/v1/concerts/{concertId}/schedules", concertId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(10))
@@ -74,15 +74,15 @@ class ConcertControllerTest {
     }
 
     @Test
-    @DisplayName("특정 회차의 좌석 목록 조회 시 올바른 데이터를 반환해야 한다")
+    @DisplayName("查询指定场次的座位列表时应返回正确的数据")
     void should_return_seat_list_for_specific_schedule() throws Exception {
-        // given: 좌석 목록 응답 모킹
+        // given: Mock 座位列表响应
         Long scheduleId = 10L;
         SeatResponse seat = new SeatResponse(101L, 1, "AVAILABLE", 150000L);
         SeatListResponse response = new SeatListResponse(scheduleId, List.of(seat));
         given(concertService.getSeats(scheduleId)).willReturn(response);
 
-        // when & then: API 호출 및 데이터 검증
+        // when & then: 调用 API 并验证数据
         mockMvc.perform(get("/api/v1/schedules/{scheduleId}/seats", scheduleId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.scheduleId").value(10))

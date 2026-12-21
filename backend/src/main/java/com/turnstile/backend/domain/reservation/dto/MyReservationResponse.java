@@ -4,7 +4,7 @@ import com.turnstile.backend.domain.reservation.entity.ReservationStatus;
 import java.time.LocalDateTime;
 
 /**
- * 마이페이지에서 예약 내역을 확인할 때 사용되는 상세 응답 데이터입니다.
+ * 用于个人中心查看预约记录的详细响应数据。
  */
 public record MyReservationResponse(
         Long reservationId,

@@ -1,29 +1,29 @@
-# --- 1단계: 빌드 환경 (JDK 21) ---
+# --- 第 1 阶段：构建环境 (JDK 21) ---
 FROM eclipse-temurin:21-jdk-alpine AS builder
 
 WORKDIR /app
 
-# Gradle Wrapper 및 설정 파일 복사
+# 复制 Gradle Wrapper 及配置文件
 COPY gradlew .
 COPY gradle gradle
 COPY build.gradle settings.gradle ./
 
-# 실행 권한 부여
+# 赋予执行权限
 RUN chmod +x ./gradlew
 
-# 소스 코드 복사
+# 复制源代码
 COPY src src
 
-# 애플리케이션 빌드 (테스트 제외)
+# 构建应用程序（跳过测试）
 RUN ./gradlew bootJar -x test --no-daemon
 
-# --- 2단계: 실행 환경 (JRE 21) ---
+# --- 第 2 阶段：运行环境 (JRE 21) ---
 FROM eclipse-temurin:21-jre-alpine
 
 WORKDIR /app
 
-# builder에서 빌드된 JAR 파일 복사
+# 从 builder 阶段复制构建生成的 JAR 文件
 COPY --from=builder /app/build/libs/*SNAPSHOT.jar app.jar
 
-# 시간대 설정 및 애플리케이션 실행
+# 设置时区并启动应用程序
 ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75.0", "-Duser.timezone=Asia/Seoul", "-jar", "app.jar"]

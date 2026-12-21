@@ -23,17 +23,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.turnstile.backend.support.ReservationPaymentTestSupport;
 
 /**
- * 콘서트 예매 오픈 시간 및 회차 진행 여부에 따른 대기열 진입, 좌석 점유, 결제 제한 정책을 검증하는 통합 테스트입니다.
+ * 验证根据演唱会开票时间及场次开演状态限制进入队列、临时锁座与支付策略的集成测试。
  */
 class ConcertBookingTimeIntegrationTest extends ReservationPaymentTestSupport {
 
     @Test
-    @DisplayName("티켓팅 오픈 시간 전에는 대기열 진입 요청을 차단하고 Q001 에러를 반환한다")
+    @DisplayName("开票时间前拦截进入队列请求并返回 Q001 错误")
     void queueRejectsConcertBeforeOpening() throws Exception {
-        // given: 티켓팅 오픈 시각을 현재보다 1시간 뒤로 설정
+        // given: 将开票时间设置为当前时间 1 小时后
         setOpeningTime(currentTime().plusHours(1));
 
-        // when & then: 대기열 진입 요청 시 400 응답 및 Q001 에러 코드, DB 미반영 확인
+        // when & then: 验证进入队列请求返回 400 状态码、Q001 错误码且未写入 DB
         enterQueueHttp()
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("Q001"));
@@ -43,12 +43,12 @@ class ConcertBookingTimeIntegrationTest extends ReservationPaymentTestSupport {
     }
 
     @Test
-    @DisplayName("진행 예정인 미래 회차가 없는 콘서트는 대기열 진입 요청을 차단하고 S005 에러를 반환한다")
+    @DisplayName("没有待演未来场次的演唱会应拦截进入队列请求并返回 S005 错误")
     void queueRejectsConcertWithoutFutureSchedule() throws Exception {
-        // given: 모든 공연 회차 일시를 과거 시점으로 변경
+        // given: 将所有演出场次时间修改为过去时间
         setConcertDates(currentTime().minusHours(1));
 
-        // when & then: 대기열 진입 요청 시 400 응답 및 S005 에러 코드, DB 미반영 확인
+        // when & then: 验证进入队列请求返回 400 状态码、S005 错误码且未写入 DB
         enterQueueHttp()
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("S005"));
@@ -58,9 +58,9 @@ class ConcertBookingTimeIntegrationTest extends ReservationPaymentTestSupport {
     }
 
     @Test
-    @DisplayName("과거 회차와 미래 회차가 공존하는 콘서트는 대기열 진입을 허용한다")
+    @DisplayName("同时存在过去场次和未来场次的演唱会允许进入队列")
     void queueAllowsConcertWithPastAndFutureSchedules() throws Exception {
-        // given: 기존 회차를 과거 시점으로 변경하고 미래 회차를 추가 생성함
+        // given: 将现有场次改为过去时间并新增未来场次
         setConcertDates(currentTime().minusHours(1));
 
         schedules.save(ConcertSchedule.builder()
@@ -71,7 +71,7 @@ class ConcertBookingTimeIntegrationTest extends ReservationPaymentTestSupport {
 
         given(queue.enterQueue(anyString(), anyString())).willReturn(-1L);
 
-        // when & then: 대기열 진입 요청 시 200 응답 및 ACTIVE 상태 반환 확인
+        // when & then: 验证进入队列请求返回 200 状态码及 ACTIVE 状态
         enterQueueHttp()
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("ACTIVE"));
@@ -84,12 +84,12 @@ class ConcertBookingTimeIntegrationTest extends ReservationPaymentTestSupport {
     }
 
     @Test
-    @DisplayName("티켓팅 오픈 시간 전에는 좌석 임시 점유 요청을 차단하고 Q001 에러를 반환한다")
+    @DisplayName("开票时间前拦截临时锁座请求并返回 Q001 错误")
     void reservationRejectsConcertBeforeOpening() throws Exception {
-        // given: 티켓팅 오픈 시각을 현재보다 1시간 뒤로 설정
+        // given: 将开票时间设置为当前时间 1 小时后
         setOpeningTime(currentTime().plusHours(1));
 
-        // when & then: 좌석 점유 요청 시 400 응답 및 Q001 에러 코드, DB 미반영 확인
+        // when & then: 验证锁定座位请求返回 400 状态码、Q001 错误码且未写入 DB
         reserveSeatsHttp(List.of(seatIds.getFirst()))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("Q001"));
@@ -98,12 +98,12 @@ class ConcertBookingTimeIntegrationTest extends ReservationPaymentTestSupport {
     }
 
     @Test
-    @DisplayName("대기열 토큰이 있더라도 이미 시작된 과거 회차의 좌석 점유 요청은 차단한다")
+    @DisplayName("即使持有队列令牌也拦截已开演过去场次的锁定座位请求")
     void reservationRejectsPastScheduleEvenWithQueueToken() throws Exception {
-        // given: 공연 회차 일시를 과거 시점으로 변경
+        // given: 将演出场次时间修改为过去时间
         setConcertDates(currentTime().minusHours(1));
 
-        // when & then: 유효한 QUEUE 토큰으로 좌석 점유 요청 시 400 응답 및 S005 에러 코드 확인
+        // when & then: 验证使用有效 QUEUE 令牌请求锁定座位时返回 400 状态码及 S005 错误码
         reserveSeatsHttp(List.of(seatIds.getFirst()))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("S005"));
@@ -112,9 +112,9 @@ class ConcertBookingTimeIntegrationTest extends ReservationPaymentTestSupport {
     }
 
     @Test
-    @DisplayName("과거 회차와 미래 회차가 섞인 콘서트에서 과거 좌석은 거부하고 미래 좌석만 점유를 허용한다")
+    @DisplayName("在同时包含过去场次与未来场次的演唱会中，拒绝过去场次座位并仅允许锁定未来场次座位")
     void mixedConcertRejectsPastSeatAndAllowsFutureSeat() throws Exception {
-        // given: 기존 회차를 과거 시점으로 변경하고 미래 회차 및 전용 좌석을 추가 생성함
+        // given: 将现有场次改为过去时间，并新增未来场次及对应座位
         setConcertDates(currentTime().minusHours(1));
 
         ConcertSchedule futureSchedule = schedules.save(
@@ -132,14 +132,14 @@ class ConcertBookingTimeIntegrationTest extends ReservationPaymentTestSupport {
                 .status(SeatStatus.AVAILABLE)
                 .build());
 
-        // when & then: 과거 회차 좌석 요청은 S005 에러로 거부되고 DB 변경이 없어야 함
+        // when & then: 过去场次的座位请求应以 S005 错误拒绝且无 DB 变更
         reserveSeatsHttp(List.of(seatIds.getFirst()))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("S005"));
 
         assertNoWrites();
 
-        // when & then: 미래 회차 좌석 요청은 정상 점유(HOLD) 및 예약 생성에 성공함
+        // when & then: 未来场次的座位请求应正常临时锁座 (HOLD) 并创建预约
         reserveSeatsHttp(List.of(futureSeat.getId()))
                 .andExpect(status().isOk());
 
@@ -149,13 +149,13 @@ class ConcertBookingTimeIntegrationTest extends ReservationPaymentTestSupport {
     }
 
     @Test
-    @DisplayName("좌석 점유 후 결제 시점에 공연이 이미 시작된 경우 결제를 거부하고 상태를 유지한다")
+    @DisplayName("锁定座位后若支付时演出已经开始，则拒绝支付并保持原状态")
     void paymentRejectsConcertThatStartedAfterReservation() throws Exception {
-        // given: 미래 회차 좌석을 정상 점유한 뒤 결제 직전 공연 일시를 과거 시점으로 변경
+        // given: 正常锁定未来场次座位后，在支付前将演出时间修改为过去时间
         ReservationResponse reserved = reserve(userA, seatIds);
         setConcertDates(currentTime().minusHours(1));
 
-        // when & then: 결제 요청 시 400 응답 및 S005 에러 코드, 잔액 및 점유 상태 유지 확인
+        // when & then: 验证支付请求返回 400 状态码及 S005 错误码，且余额与锁座状态保持不变
         mockMvc.perform(post("/api/v1/payments")
                         .header(
                                 "Authorization",
@@ -182,14 +182,14 @@ class ConcertBookingTimeIntegrationTest extends ReservationPaymentTestSupport {
     }
 
     /**
-     * 한국 표준시(Asia/Seoul) 기준의 현재 시각을 반환합니다.
+     * 返回韩国标准时间 (Asia/Seoul) 基准的当前时刻。
      */
     private LocalDateTime currentTime() {
         return LocalDateTime.now(ZoneId.of("Asia/Seoul"));
     }
 
     /**
-     * 현재 테스트 공연의 모든 회차 일시를 지정된 시각으로 일괄 갱신합니다.
+     * 将当前测试演出所有场次的时间批量更新为指定时刻。
      */
     private void setConcertDates(LocalDateTime date) {
         jdbc.update(
@@ -200,7 +200,7 @@ class ConcertBookingTimeIntegrationTest extends ReservationPaymentTestSupport {
     }
 
     /**
-     * 현재 테스트 공연의 티켓팅 오픈 시각을 지정된 시각으로 갱신합니다.
+     * 将当前测试演出的开票时间更新为指定时刻。
      */
     private void setOpeningTime(LocalDateTime date) {
         jdbc.update(
@@ -211,7 +211,7 @@ class ConcertBookingTimeIntegrationTest extends ReservationPaymentTestSupport {
     }
 
     /**
-     * IDENTITY 토큰을 사용해 대기열 진입 API를 호출합니다.
+     * 使用 IDENTITY 令牌调用进入队列 API。
      */
     private org.springframework.test.web.servlet.ResultActions
     enterQueueHttp() throws Exception {
@@ -229,7 +229,7 @@ class ConcertBookingTimeIntegrationTest extends ReservationPaymentTestSupport {
     }
 
     /**
-     * QUEUE 토큰을 사용해 지정된 좌석 목록의 임시 점유(예약) API를 호출합니다.
+     * 使用 QUEUE 令牌调用指定座位列表的临时锁座（预约）API。
      */
     private org.springframework.test.web.servlet.ResultActions
     reserveSeatsHttp(List<Long> selected) throws Exception {
@@ -247,7 +247,7 @@ class ConcertBookingTimeIntegrationTest extends ReservationPaymentTestSupport {
     }
 
     /**
-     * 예약·결제 데이터 생성 및 사용자 잔액 차감, 좌석 상태 변경이 전혀 발생하지 않았음을 검증합니다.
+     * 验证未产生任何预约/支付数据、用户余额扣减及座位状态变更。
      */
     private void assertNoWrites() {
         assertThat(reservations.count()).isZero();

@@ -41,7 +41,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * 클라이언트 입력값 유효성 검증, 요청 바인딩 예외 처리 및 전역 예외 응답 규격을 검증하는 WebMvc 테스트입니다.
+ * 验证客户端输入值有效性校验、请求绑定异常处理及全局异常响应规范的 WebMvc 测试。
  */
 @WebMvcTest(
         controllers = {
@@ -80,7 +80,7 @@ class ClientInputValidationTest {
     }
 
     private void assertBadInput(MockHttpServletRequestBuilder request) throws Exception {
-        // 잘못된 입력 요청 시 400(C001) 응답, 내부 예외 클래스명 미노출 및 서비스 레이어 미호출 검증
+        // 验证无效输入请求时返回 400(C001) 响应、不暴露内部异常类名且不调用服务层
         var result = mockMvc.perform(
                         request.header(
                                 "Authorization",
@@ -116,9 +116,9 @@ class ClientInputValidationTest {
             "{\"concertId\":1,\"seatIds\":[]}",
             "{\"concertId\":1,\"seatIds\":null}"
     })
-    @DisplayName("유효하지 않은 좌석 ID 목록이 포함된 예약 요청은 서비스 호출 전에 400 에러로 거부해야 한다")
+    @DisplayName("包含无效座位 ID 列表的预约请求应在调用服务前以 400 错误拒绝")
     void should_reject_invalid_seat_ids_before_service(String body) throws Exception {
-        // when & then: 잘못된 좌석 ID 배열·요소 요청 시 400(C001) 응답 및 서비스 미호출 검증
+        // when & then: 验证无效座位 ID 数组或元素请求返回 400(C001) 响应且未调用服务
         assertBadInput(
                 post("/api/v1/reservations")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -131,9 +131,9 @@ class ClientInputValidationTest {
             "{",
             "{\"concertId\":1,\"seatIds\":[\"abc\"]}"
     })
-    @DisplayName("파싱할 수 없는 JSON 형식이나 타입 불일치 본문 요청은 400 에러를 반환해야 한다")
+    @DisplayName("无法解析的 JSON 格式或类型不匹配的请求体应返回 400 错误")
     void should_return_400_on_unreadable_json(String body) throws Exception {
-        // when & then: 손상된 JSON 또는 타입 불일치 본문 전송 시 400(C001) 응답 검증
+        // when & then: 验证发送损坏的 JSON 或类型不匹配请求体时返回 400(C001) 响应
         assertBadInput(
                 post("/api/v1/reservations")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -142,9 +142,9 @@ class ClientInputValidationTest {
     }
 
     @Test
-    @DisplayName("필수 요청 본문이 누락된 예약 요청은 400 에러를 반환해야 한다")
+    @DisplayName("缺少必需请求体的预约请求应返回 400 错误")
     void should_return_400_when_request_body_is_missing() throws Exception {
-        // when & then: 본문 없이 POST 예약 API 호출 시 400(C001) 응답 검증
+        // when & then: 验证无请求体调用 POST 预约 API 时返回 400(C001) 响应
         assertBadInput(
                 post("/api/v1/reservations")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -157,16 +157,16 @@ class ClientInputValidationTest {
             "/api/v1/queue/status?concertId=abc",
             "/api/v1/queue/status"
     })
-    @DisplayName("경로 변수나 쿼리 파라미터의 타입이 불일치하거나 누락된 경우 400 에러를 반환해야 한다")
+    @DisplayName("路径变量或查询参数类型不匹配或缺失时应返回 400 错误")
     void should_return_400_on_invalid_or_missing_parameters(String url) throws Exception {
-        // when & then: 잘못된 경로 변수 또는 누락된 필수 쿼리 파라미터 요청 시 400(C001) 응답 검증
+        // when & then: 验证错误路径变量或缺失必需查询参数请求返回 400(C001) 响应
         assertBadInput(get(url));
     }
 
     @Test
-    @DisplayName("유효한 입력과 권한 토큰을 가진 예약 요청은 정상적으로 서비스에 전달되어야 한다")
+    @DisplayName("带有有效输入及权限令牌的预约请求应正常传递至服务层")
     void should_pass_valid_reservation_request_to_service() throws Exception {
-        // given: 유효한 예약 요청에 대한 서비스 정상 응답 모킹
+        // given: 模拟有效预约请求的服务正常响应
         given(reservationService.reserveSeats(1L, validRequest()))
                 .willReturn(new ReservationResponse(
                         "test-group",
@@ -175,7 +175,7 @@ class ClientInputValidationTest {
                         "test-payment-token"
                 ));
 
-        // when & then: QUEUE 토큰과 유효한 요청 본문 전송 시 200 응답 및 서비스 호출 검증
+        // when & then: 验证携带 QUEUE 令牌与有效请求体时返回 200 响应并调用服务
         mockMvc.perform(post("/api/v1/reservations")
                         .header(
                                 "Authorization",
@@ -190,9 +190,9 @@ class ClientInputValidationTest {
     }
 
     @Test
-    @DisplayName("인증 토큰이 누락된 요청은 기존과 동일하게 401 에러를 반환해야 한다")
+    @DisplayName("缺少认证令牌的请求应与原有行为一致返回 401 错误")
     void should_return_401_when_token_is_missing() throws Exception {
-        // when & then: Authorization 헤더 없이 예약 API 호출 시 401(A001) 응답 및 서비스 미호출 검증
+        // when & then: 验证未携带 Authorization 请求头调用预约 API 时返回 401(A001) 响应且未调用服务
         mockMvc.perform(post("/api/v1/reservations")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_BODY))
@@ -203,9 +203,9 @@ class ClientInputValidationTest {
     }
 
     @Test
-    @DisplayName("권한 수준이 부족한 토큰으로 요청 시 기존과 동일하게 403 에러를 반환해야 한다")
+    @DisplayName("使用权限级别不足的令牌发起请求时应与原有行为一致返回 403 错误")
     void should_return_403_when_permission_is_insufficient() throws Exception {
-        // when & then: QUEUE가 아닌 IDENTITY 토큰으로 예약 API 호출 시 403(A003) 응답 및 서비스 미호출 검증
+        // when & then: 验证使用 IDENTITY 而非 QUEUE 令牌调用预约 API 时返回 403(A003) 响应且未调用服务
         mockMvc.perform(post("/api/v1/reservations")
                         .header(
                                 "Authorization",
@@ -220,15 +220,15 @@ class ClientInputValidationTest {
     }
 
     @Test
-    @DisplayName("도메인 비즈니스 충돌 예외 발생 시 기존과 동일하게 409 에러를 반환해야 한다")
+    @DisplayName("发生领域业务冲突异常时应与原有行为一致返回 409 错误")
     void should_return_409_on_business_conflict() throws Exception {
-        // given: 좌석 이미 점유됨(SEAT_ALREADY_HELD) 예외 발생 모킹
+        // given: 模拟抛出座位已被锁定(SEAT_ALREADY_HELD)异常
         given(reservationService.reserveSeats(1L, validRequest()))
                 .willThrow(new TurnstileException(
                         ErrorCode.SEAT_ALREADY_HELD
                 ));
 
-        // when & then: 예약 API 호출 시 409(S004) 응답 검증
+        // when & then: 验证调用预约 API 返回 409(S004) 响应
         mockMvc.perform(post("/api/v1/reservations")
                         .header(
                                 "Authorization",
@@ -241,15 +241,15 @@ class ClientInputValidationTest {
     }
 
     @Test
-    @DisplayName("예기치 않은 서버 내부 오류 발생 시 내부 상세 정보를 노출하지 않고 500 에러를 반환해야 한다")
+    @DisplayName("发生未预期的服务器内部错误时，应隐藏内部详情并返回 500 错误")
     void should_return_500_without_internal_detail_on_unexpected_error() throws Exception {
-        // given: 내부 상세 메시지가 포함된 런타임 예외 발생 모킹
+        // given: 模拟抛出包含内部详细信息的运行时异常
         given(reservationService.reserveSeats(1L, validRequest()))
                 .willThrow(new NullPointerException(
                         "INTERNAL_ERROR_DETAIL"
                 ));
 
-        // when & then: 예약 API 호출 시 500(C002) 표준 메시지 반환 및 내부 예외 상세 미노출 검증
+        // when & then: 验证调用预约 API 返回 500(C002) 标准消息且不暴露内部异常详情
         var result = mockMvc.perform(post("/api/v1/reservations")
                         .header(
                                 "Authorization",

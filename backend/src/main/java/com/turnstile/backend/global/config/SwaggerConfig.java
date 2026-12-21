@@ -11,13 +11,13 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * Swagger API 문서 자동화를 위한 전역 설정 클래스입니다.
- * JWT 토큰 기반 인증 체계를 UI에 통합하고, 불필요한 파라미터 노출을 방지합니다.
+ * 用于 Swagger API 文档自动化的全局配置类。
+ * 将基于 JWT 令牌的认证体系集成到 UI 中，并避免暴露不必要的参数。
  */
 @Configuration
 public class SwaggerConfig {
 
-    // 클래스 로드 시점에 SpringDoc 설정에 개입하여, ArgumentResolver가 런타임에 주입하는 @LoginUser 파라미터 제외
+    // 在类加载时介入 SpringDoc 配置，排除由 ArgumentResolver 在运行时注入的 @LoginUser 参数
     static {
         SpringDocUtils.getConfig().addAnnotationsToIgnore(LoginUser.class);
     }
@@ -26,10 +26,10 @@ public class SwaggerConfig {
     public OpenAPI openAPI() {
         String jwtSchemeName = "jwtAuth";
 
-        // 모든 API 엔드포인트에 전역적으로 Authorization 헤더 요구사항 적용
+        // 对所有 API 端点全局应用 Authorization 请求头要求
         SecurityRequirement securityRequirement = new SecurityRequirement().addList(jwtSchemeName);
 
-        // Bearer 방식의 JWT SecurityScheme 정의
+        // 定义 Bearer 方式的 JWT SecurityScheme
         Components components = new Components()
                 .addSecuritySchemes(jwtSchemeName, new SecurityScheme()
                         .name(jwtSchemeName)
@@ -46,14 +46,14 @@ public class SwaggerConfig {
     private Info apiInfo() {
         return new Info()
                 .title("Turnstile API Document")
-                .description("대규모 트래픽 제어 기반 좌석 예매 시스템 Turnstile의 API 명세서입니다.<br><br>" +
-                        "<b>[인가 안내]</b><br>" +
-                        "Turnstile은 3-Tier 하이브리드 토큰 정책을 사용합니다. 각 API 설명에 명시된 토큰 권한을 확인 후, " +
-                        "<b>'Authorize'</b>를 통해 적절한 토큰을 주입해 주세요.<br>" +
+                .description("基于高并发流量控制的座位购票系统 Turnstile 的 API 规范文档。<br><br>" +
+                        "<b>[鉴权说明]</b><br>" +
+                        "Turnstile 采用三级混合令牌策略。请确认各 API 说明中标注的令牌权限后，" +
+                        "通过 <b>'Authorize'</b> 注入对应的令牌。<br>" +
                         "<ul>" +
-                        "<li><b>LEVEL 1 (IDENTITY)</b> : 로그인 시 발급되는 기본 토큰 (대기열 진입용)</li>" +
-                        "<li><b>LEVEL 2 (QUEUE)</b> : 대기열 통과 시 발급되는 예매 토큰 (좌석 점유용)</li>" +
-                        "<li><b>LEVEL 3 (PAYMENT)</b> : 좌석 점유 시 발급되는 1회성 토큰 (최종 결제용)</li>" +
+                        "<li><b>LEVEL 1 (IDENTITY)</b> : 登录时签发的基础令牌（用于进入队列）</li>" +
+                        "<li><b>LEVEL 2 (QUEUE)</b> : 通过队列时签发的购票令牌（用于锁定座位）</li>" +
+                        "<li><b>LEVEL 3 (PAYMENT)</b> : 锁定座位时签发的一次性令牌（用于最终支付）</li>" +
                         "</ul>")
                 .version("v1.0.0");
     }

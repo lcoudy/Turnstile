@@ -14,10 +14,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 /**
- * 콘서트 예매를 위한 대기열 진입 및 상태 폴링 요청을 처리하는 컨트롤러입니다.
+ * 处理演唱会购票的队列入队及状态轮询请求的控制器。
  */
 @Slf4j
-@Tag(name = "3. Queue", description = "대기열 진입 및 상태 폴링 API")
+@Tag(name = "3. Queue", description = "进入队列与状态轮询 API")
 @RestController
 @RequestMapping("/api/v1/queue")
 @RequiredArgsConstructor
@@ -26,9 +26,9 @@ public class QueueController {
     private final QueueService queueService;
 
     /**
-     * 사용자를 특정 콘서트의 대기열에 진입시킵니다.
+     * 将用户加入指定演唱会的等待队列。
      */
-    @Operation(summary = "대기열 진입", description = "요구 권한: **LEVEL 1 (IDENTITY)** 이상\n\n선택한 콘서트의 대기열에 진입하여 대기 순번을 발급받습니다.")
+    @Operation(summary = "进入队列", description = "所需权限：**LEVEL 1 (IDENTITY)** 及以上\n\n进入所选演唱会的等待队列并获取排队位置。")
     @PostMapping("/entry")
     public ResponseEntity<QueueEntryResponse> enterQueue(
             @LoginUser Long userId,
@@ -39,14 +39,14 @@ public class QueueController {
     }
 
     /**
-     * 사용자의 현재 대기열 순위 또는 입장 가능 상태를 조회합니다.
+     * 查询用户当前的排队位置或准入状态。
      */
-    @Operation(summary = "대기열 상태 조회 (Polling)", description = "요구 권한: **LEVEL 1 (IDENTITY)** 이상\n\n3초 주기로 호출하여 순번을 확인하며, 통과 시 **LEVEL 2 (QUEUE)** 토큰을 반환합니다.")
+    @Operation(summary = "查询队列状态 (Polling)", description = "所需权限：**LEVEL 1 (IDENTITY)** 及以上\n\n每 3 秒调用一次以确认队列位置，通过队列时返回 **LEVEL 2 (QUEUE)** 令牌。")
     @GetMapping("/status")
     public ResponseEntity<QueueStatusResponse> getQueueStatus(
             @RequestParam Long concertId,
             @LoginUser Long userId) {
-        // 폴링 요청이므로 디버그 레벨로 설정하여 평상시 로그 스팸을 방지함
+        // 由于是轮询请求，设为 debug 级别以防止日常日志刷屏
         log.debug("[Queue] API Request | Get Queue Status (userId: {}, concertId: {})", userId, concertId);
         QueueStatusResponse status = queueService.getQueueStatus(concertId, userId);
         return ResponseEntity.ok(status);

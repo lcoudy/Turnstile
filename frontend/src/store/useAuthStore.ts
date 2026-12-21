@@ -9,25 +9,25 @@ interface UserInfo {
 }
 
 /**
- * 백엔드의 3-Tier 하이브리드 인가 정책(IDENTITY, QUEUE, PAYMENT)과
- * 유저 기본 정보를 클라이언트 전역에서 동기화하는 Zustand 스토어입니다.
+ * 在客户端全局同步后端三级混合鉴权策略 (IDENTITY, QUEUE, PAYMENT)
+ * 与用户基本信息的 Zustand Store。
  */
 interface AuthState {
-  // 3-Tier 토큰 계층
-  identityToken: string | null; // LEVEL 1: 로그인 및 기본 API 호출용
-  queueToken: string | null; // LEVEL 2: 대기열 통과 및 좌석 조회/점유용
-  paymentToken: string | null; // LEVEL 3: 좌석 점유 성공 후 1회성 결제용
+  // 三级令牌层级
+  identityToken: string | null; // LEVEL 1：用于登录及基础 API 调用
+  queueToken: string | null; // LEVEL 2：用于通过队列及座位查询/临时锁座
+  paymentToken: string | null; // LEVEL 3：用于锁座成功后的一次性支付
 
   userInfo: UserInfo | null;
 
-  // 상태 업데이트 메서드
+  // 状态更新方法
   setIdentityToken: (token: string) => void;
   setQueueToken: (token: string) => void;
   setPaymentToken: (token: string) => void;
   setUserInfo: (user: UserInfo) => void;
   updateBalance: (newBalance: number) => void;
 
-  // 세션 제어 메서드
+  // 会话控制方法
   clearAllTokens: () => void;
   clearCheckoutTokens: () => void;
 }
@@ -49,7 +49,7 @@ export const useAuthStore = create<AuthState>()(
           userInfo: state.userInfo ? { ...state.userInfo, balance: newBalance } : null,
         })),
 
-      // 로그아웃 시 모든 권한과 정보를 초기화
+      // 退出登录时清空所有权限与用户信息
       clearAllTokens: () =>
         set({
           identityToken: null,
@@ -62,7 +62,7 @@ export const useAuthStore = create<AuthState>()(
     }),
     {
       name: "turnstile-auth-storage",
-      // 브라우저 종료 시 토큰이 휘발되도록 sessionStorage를 사용하여 보안 강화
+      // 使用 sessionStorage 使令牌在浏览器关闭时自动失效，以增强安全性
       storage: createJSONStorage(() => sessionStorage),
     },
   ),

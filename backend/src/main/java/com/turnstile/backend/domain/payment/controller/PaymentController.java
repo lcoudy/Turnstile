@@ -15,10 +15,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 /**
- * 좌석 예약을 최종 결제 처리하기 위한 엔드포인트를 제공하는 컨트롤러입니다.
+ * 提供座位预约最终支付处理接口的控制器。
  */
 @Slf4j
-@Tag(name = "6. Payment", description = "좌석 예약 최종 결제 처리 API")
+@Tag(name = "6. Payment", description = "座位预约最终支付处理 API")
 @RestController
 @RequestMapping("/api/v1/payments")
 @RequiredArgsConstructor
@@ -27,15 +27,15 @@ public class PaymentController {
     private final PaymentService paymentService;
 
     /**
-     * 임시 점유 중인 예약 건에 대해 결제를 수행합니다.
+     * 对临时锁座中的预约订单执行支付。
      */
-    @Operation(summary = "결제 수행 (예약 확정)", description = "요구 권한: **LEVEL 3 (PAYMENT) 전용**\n\n발급받은 결제 전용 토큰을 사용하여 잔액을 차감하고 좌석 상태를 판매 완료(SOLD)로 최종 확정합니다.")
+    @Operation(summary = "执行支付（确认预约）", description = "所需权限：**仅限 LEVEL 3 (PAYMENT)**\n\n使用签发的支付专用令牌扣减余额，并将座位状态最终确认为已售出（SOLD）。")
     @PostMapping
     public ResponseEntity<PaymentResponse> processPayment(
             @LoginUser Long loginUserId,
             @RequestAttribute("paymentGroupId") String paymentGroupId,
             @Valid @RequestBody PaymentRequest request) {
-        // 결제 토큰에 바인딩된 예약 그룹과 요청 본문의 예약 그룹 일치 여부 검증
+        // 校验支付令牌绑定的预约组与请求体中的预约组是否一致
         if (!paymentGroupId.equals(request.groupId())) {
             log.warn("[Payment] API Request | Process Payment Denied - GroupId mismatch (userId: {}, tokenGroupId: {}, requestGroupId: {})",
                     loginUserId, paymentGroupId, request.groupId());

@@ -14,30 +14,30 @@ local userId = ARGV[1]
 local concertId = ARGV[2]
 local now = tonumber(ARGV[3])
 
--- 활성 유저 확인: 유효한 만료 시각을 가진 입장 유저인지 검증
+-- 校验活跃用户：验证是否为拥有有效过期时间的已准入用户
 local activeScore = redis.call('ZSCORE', activeKey, userId)
 if activeScore then
     if tonumber(activeScore) > now then
         redis.call('SADD', activeConcertsKey, concertId)
-        return -1 -- 약속된 코드: -1을 반환하면 Java에서 "ACTIVE"로 처리
+        return -1 -- 约定返回码：返回 -1 时在 Java 侧按 "ACTIVE" 处理
     end
 
-    -- 만료된 활성 유저 정리: 만료 시각이 경과한 멤버 즉시 제거
+    -- 立即从活跃用户集合中移除已过期的成员
     redis.call('ZREM', activeKey, userId)
 end
 
--- 스케줄러가 이 콘서트 대기열을 순회하도록 트리거(SADD) 활성화
+-- 激活触发器 (SADD)，使定时调度器轮询该演唱会队列
 redis.call('SADD', activeConcertsKey, concertId)
 
--- 기 진입 여부 확인: 이미 대기열에서 기다리고 있는 유저인지 확인
+-- 校验是否已入队：确认用户是否已在等待队列中等待
 local existingScore = redis.call('ZSCORE', waitingKey, userId)
 if existingScore then
-    return tonumber(existingScore) -- 이미 있으면 기존 순번 그대로 반환
+    return tonumber(existingScore) -- 若已存在则直接返回原排队号
 end
 
--- 신규 진입 처리 및 순번 할당
+-- 处理新入队并分配排队号
 local newScore = redis.call('INCR', counterKey)
 redis.call('ZADD', waitingKey, newScore, userId)
 
--- 발급받은 순번 반환
+-- 返回分配的排队号
 return tonumber(newScore)

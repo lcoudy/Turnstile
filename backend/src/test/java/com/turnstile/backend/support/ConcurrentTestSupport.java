@@ -8,14 +8,14 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 /**
- * 동시성 테스트에서 다수의 작업을 동시에 시작하고 시간 초과 및 작업 스레드의 예외를 호출자에게 전달하는 유틸리티 클래스입니다.
+ * 并发测试工具类，用于同时启动多个任务并将超时或工作线程异常传播给调用方。
  */
 public final class ConcurrentTestSupport {
 
     private ConcurrentTestSupport() {}
 
     /**
-     * 동시 실행할 개별 테스트 작업을 정의하는 함수형 인터페이스입니다.
+     * 定义待并发执行的单个测试任务的函数式接口。
      */
     @FunctionalInterface
     public interface Action<T> {
@@ -23,12 +23,12 @@ public final class ConcurrentTestSupport {
     }
 
     /**
-     * 지정된 수만큼의 가상 스레드를 생성해 모든 스레드가 준비된 시점에 작업을 동시에 실행하고 결과를 수집합니다.
+     * 创建指定数量的虚拟线程，在所有线程准备就绪时同时执行任务并收集结果。
      */
     public static <T> List<T> run(int count, Action<T> action) throws Exception {
         var executor = Executors.newVirtualThreadPerTaskExecutor();
-        CountDownLatch ready = new CountDownLatch(count); // 모든 작업 스레드의 준비 완료 대기용 래치
-        CountDownLatch start = new CountDownLatch(1); // 동시 출발 신호 전달용 래치
+        CountDownLatch ready = new CountDownLatch(count); // 用于等待所有工作线程准备就绪的闭锁
+        CountDownLatch start = new CountDownLatch(1); // 用于发送同时出发信号的闭锁
         List<Future<T>> futures = new ArrayList<>();
 
         try {
@@ -43,13 +43,13 @@ public final class ConcurrentTestSupport {
                 }));
             }
 
-            // 모든 스레드가 실행 직전 상태에 도달할 때까지 대기한 뒤 일괄 출발 신호 전달
+            // 等待所有线程到达执行前就绪状态后统一发出启动信号
             if (!ready.await(10, TimeUnit.SECONDS)) {
                 throw new IllegalStateException("작업 스레드 준비 시간 초과");
             }
             start.countDown();
 
-            // 전체 동시 작업 완료 제한 시간(45초) 내에 각 스레드의 실행 결과 수집
+            // 在整体并发任务完成时限（45 秒）内收集各线程的执行结果
             long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(45);
             List<T> results = new ArrayList<>();
             for (Future<T> future : futures) {
@@ -61,7 +61,7 @@ public final class ConcurrentTestSupport {
             }
             return results;
         } finally {
-            // 예외 발생 시 대기 중인 스레드의 교착 상태를 방지하기 위해 래치 해제 및 실행기 종료
+            // 发生异常时释放闭锁并关闭执行器，防止等待中的线程死锁
             start.countDown();
             executor.shutdownNow();
             if (!executor.awaitTermination(10, TimeUnit.SECONDS)) {

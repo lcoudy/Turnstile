@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.BDDMockito.given;
 
 /**
- * 사용자 인증 및 로그인 비즈니스 로직을 검증하는 단위 테스트입니다.
+ * 验证用户认证与登录业务逻辑的单元测试。
  */
 @ExtendWith(MockitoExtension.class)
 class AuthServiceTest {
@@ -35,9 +35,9 @@ class AuthServiceTest {
     @InjectMocks private AuthService authService;
 
     @Test
-    @DisplayName("가입된 유저명으로 로그인 요청 시, 유저 정보를 조회하여 반환해야 한다")
+    @DisplayName("使用已注册用户名发起登录请求时，应查询并返回用户信息")
     void should_return_user_info_when_login_with_valid_username() {
-        // given: 정상적인 로그인 요청과 DB에 존재하는 유저 모킹
+        // given: Mock 正常登录请求及 DB 中存在的用户
         String targetUsername = "tester";
         LoginRequest request = new LoginRequest(targetUsername);
 
@@ -51,10 +51,10 @@ class AuthServiceTest {
         given(userRepository.findByUsername(targetUsername)).willReturn(Optional.of(mockUser));
         given(jwtProvider.generateToken(1L, TokenType.IDENTITY)).willReturn("mock-identity-token");
 
-        // when: 로그인을 수행함
+        // when: 执行登录
         LoginResponse response = authService.login(request);
 
-        // then: DB에서 조회한 실제 정보가 정확히 매핑되었는지 확인
+        // then: 验证从 DB 查询出的真实信息是否正确映射
         assertThat(response.userId()).isEqualTo(1L);
         assertThat(response.username()).isEqualTo(targetUsername);
         assertThat(response.name()).isEqualTo("실제 유저");
@@ -63,15 +63,15 @@ class AuthServiceTest {
     }
 
     @Test
-    @DisplayName("가입되지 않은 유저명으로 로그인 요청 시, USER_NOT_FOUND 예외가 발생해야 한다")
+    @DisplayName("使用未注册用户名发起登录请求时，应抛出 USER_NOT_FOUND 异常")
     void should_throw_exception_when_login_with_invalid_username() {
-        // given: DB에 존재하지 않는 유저명 세팅
+        // given: 设置 DB 中不存在的用户名
         String invalidUsername = "unknown_user";
         LoginRequest request = new LoginRequest(invalidUsername);
 
         given(userRepository.findByUsername(invalidUsername)).willReturn(Optional.empty());
 
-        // when & then: 로그인 시도 시 예외 발생 검증
+        // when & then: 验证尝试登录时抛出异常
         TurnstileException exception = assertThrows(TurnstileException.class,
                 () -> authService.login(request));
         assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.USER_NOT_FOUND);

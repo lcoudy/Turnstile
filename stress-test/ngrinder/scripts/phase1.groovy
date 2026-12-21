@@ -14,8 +14,8 @@ import org.junit.runner.RunWith
 import java.util.concurrent.ThreadLocalRandom
 
 /**
- * 대기열 시스템 및 좌석 조회 통합 부하 테스트 (Phase 1)
- * 흐름: 로그인 -> 대기열 진입 -> ACTIVE 전환 폴링 -> Redis 좌석 조회
+ * 队列系统与座位查询集成压测 (Phase 1)
+ * 流程：登录 -> 进入队列 -> 轮询转为 ACTIVE -> Redis 座位查询
  */
 @RunWith(GrinderRunner)
 class TurnstileIntegratedTest {
@@ -27,7 +27,7 @@ class TurnstileIntegratedTest {
 
     @BeforeProcess
     public static void beforeProcess() {
-        // 장시간 폴링(최대 60초)을 고려하여 커넥션 타임아웃 연장
+        // 考虑到长时间轮询（最长 60 秒），延长连接超时时间
         HTTPPluginControl.getConnectionDefaults().timeout = 6000
 
         test1 = new GTest(1, "1_Login_API")
@@ -59,7 +59,7 @@ class TurnstileIntegratedTest {
             long concertId = 1L
             long scheduleId = 1L
 
-            // Step 1: 로그인 및 토큰 발급
+            // Step 1: 登录并签发令牌
             def loginRes = reqLogin.POST("${baseUrl}/api/v1/auth/login",
                     JsonOutput.toJson([username: username]).getBytes(),
                     [new NVPair("Content-Type", "application/json")] as NVPair[])
@@ -70,7 +70,7 @@ class TurnstileIntegratedTest {
             }
             String identityToken = new JsonSlurper().parseText(loginRes.text).accessToken
 
-            // Step 2: 대기열 등록 (Redis Sorted Set 진입)
+            // Step 2: 注册排队（进入 Redis Sorted Set）
             NVPair[] authHeader = [
                     new NVPair("Content-Type", "application/json"),
                     new NVPair("Authorization", "Bearer ${identityToken}")
@@ -83,8 +83,8 @@ class TurnstileIntegratedTest {
                 return
             }
 
-            // Step 3: 대기열 활성화(ACTIVE) 상태 폴링
-            // 0.5초 간격으로 최대 120번(약 60초) 재시도
+            // Step 3: 轮询队列激活 (ACTIVE) 状态
+            // 每隔 0.5 秒重试，最多 120 次（约 60 秒）
             boolean isActive = false
             String queueToken = null
             for (int i = 0; i < 120; i++) {
@@ -93,7 +93,7 @@ class TurnstileIntegratedTest {
                         [new NVPair("Authorization", "Bearer ${identityToken}")] as NVPair[])
 
                 if (statusRes.statusCode != 200) {
-                    continue // 일시적 에러는 무시하고 다음 폴링 진행
+                    continue // 忽略临时错误，继续下一次轮询
                 }
 
                 def statusJson = new JsonSlurper().parseText(statusRes.text)
@@ -104,7 +104,7 @@ class TurnstileIntegratedTest {
                 }
             }
 
-            // Step 4: 좌석 조회 (ACTIVE 상태로 전환된 유저만 진행)
+            // Step 4: 查询座位（仅已转为 ACTIVE 状态的用户执行）
             if (isActive && queueToken != null) {
                 def seatsRes = reqSeats.GET("${baseUrl}/api/v1/schedules/${scheduleId}/seats", null,
                         [new NVPair("Authorization", "Bearer ${queueToken}")] as NVPair[])
@@ -118,7 +118,7 @@ class TurnstileIntegratedTest {
                         "Polling timeout - user: ${username}, concertId: ${concertId}"
                 )
             }
-            grinder.sleep(2000) // 실제 유저가 좌석을 둘러보는 잔류 시간 시뮬레이션
+            grinder.sleep(2000) // 模拟真实用户浏览座位的停留时间
         } catch (Exception e) {
             grinder.logger.error("Unexpected test flow error", e)
             grinder.sleep(1000)

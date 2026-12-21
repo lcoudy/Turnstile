@@ -21,15 +21,15 @@ import java.util.HexFormat;
 import java.util.Set;
 
 /**
- * JWT 토큰의 생성, 서명 검증 및 파싱을 담당하는 유틸리티 클래스입니다.
+ * 负责 JWT 令牌生成、签名校验与解析的工具类。
  */
 @Slf4j
 @Component
 public class JwtProvider {
 
-    private static final int MIN_SECRET_BYTES = 32; // 최소 비밀키 길이(32바이트)
+    private static final int MIN_SECRET_BYTES = 32; // 最小密钥长度（32 字节）
 
-    // 기존 공개 기본키 및 큰따옴표가 포함된 기존 폴백 값의 SHA-256 지문 (사용 차단 식별용)
+    // 历史公开默认密钥及含双引号的旧兜底值的 SHA-256 指纹（用于拦截禁用）
     private static final Set<String> REJECTED_SECRET_FINGERPRINTS = Set.of(
             "0c44a3ac2062998acec60215c55fa1a9bbdf885484900366e461e7a3dcfb3f8f",
             "92a57fed863e863e59389dd9868a7c5804453e842b9c697b0ba1ffd085319ce4"
@@ -64,7 +64,7 @@ public class JwtProvider {
     }
 
     /**
-     * 비밀키 바이트 배열의 SHA-256 해시 지문을 계산합니다.
+     * 计算密钥字节数组的 SHA-256 哈希指纹。
     */
     private static String fingerprint(byte[] secretBytes) {
         try {
@@ -76,17 +76,17 @@ public class JwtProvider {
     }
 
     /**
-     * 기본 만료 시간을 사용하여 특정 타입의 JWT 토큰을 생성합니다.
+     * 使用默认过期时间生成指定类型的 JWT 令牌。
      */
     public String generateToken(Long userId, TokenType type) {
         long now = (new Date()).getTime();
-        long defaultValidityInMs = 3600000L; // 기본 만료 시간(1시간)
+        long defaultValidityInMs = 3600000L; // 默认过期时间（1 小时）
         Date validity = new Date(now + defaultValidityInMs);
         return generateToken(userId, type, validity);
     }
 
     /**
-     * 명시된 만료 시간을 사용하여 특정 타입의 JWT 토큰을 생성합니다.
+     * 使用指定过期时间生成指定类型的 JWT 令牌。
      */
     public String generateToken(Long userId, TokenType type, Date expiryDate) {
         return Jwts.builder()
@@ -98,7 +98,7 @@ public class JwtProvider {
     }
 
     /**
-     * 예약 그룹 식별자(groupId)가 포함된 결제 전용 JWT 토큰을 생성합니다.
+     * 生成包含预约组标识（groupId）的支付专用 JWT 令牌。
      */
     public String generatePaymentToken(
             Long userId,
@@ -119,7 +119,7 @@ public class JwtProvider {
     }
 
     /**
-     * 토큰의 서명을 검증하고 Payload(Claims)를 파싱하여 반환합니다.
+     * 校验令牌签名并解析返回 Payload（Claims）。
      */
     public Claims parseClaims(String token) {
         try {
@@ -138,21 +138,21 @@ public class JwtProvider {
     }
 
     /**
-     * 토큰의 유효성을 검증합니다.
+     * 校验令牌有效性。
      */
     public void validateToken(String token) {
         parseClaims(token);
     }
 
     /**
-     * 토큰에서 사용자 식별자를 추출합니다.
+     * 从令牌中提取用户标识。
      */
     public Long extractUserId(String token) {
         return Long.valueOf(parseClaims(token).getSubject());
     }
 
     /**
-     * 토큰에서 권한 타입(TokenType)을 안전하게 추출하고 검증합니다.
+     * 从令牌中安全提取并校验权限类型（TokenType）。
      */
     public TokenType extractTokenType(String token) {
         String typeStr = parseClaims(token).get("type", String.class);

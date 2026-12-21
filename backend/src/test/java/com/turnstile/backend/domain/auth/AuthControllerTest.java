@@ -21,7 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * 로그인 API의 엔드포인트 동작과 응답 규격을 검증하는 테스트입니다.
+ * 验证登录 API 端点行为与响应规范的测试。
  */
 @WebMvcTest(AuthController.class)
 class AuthControllerTest {
@@ -33,14 +33,14 @@ class AuthControllerTest {
     @MockitoBean private JwtProvider jwtProvider;
 
     @Test
-    @DisplayName("로그인 요청 시 입력받은 정보와 생성된 식별자를 JSON으로 반환한다")
+    @DisplayName("发起登录请求时以 JSON 格式返回输入信息及生成的标识符")
     void loginApiSuccess() throws Exception {
-        // given: 로그인 요청과 예상 응답 데이터 설정
+        // given: 设置登录请求及预期响应数据
         LoginRequest request = new LoginRequest("tester");
         LoginResponse response = new LoginResponse(1L, "tester", "Mock User", 0L, "mock-identity-token");
         given(authService.login(any(LoginRequest.class))).willReturn(response);
 
-        // when & then: API 호출 시 성공 상태 코드와 필드 값을 확인함
+        // when & then: 验证调用 API 时返回的成功状态码与字段值
         mockMvc.perform(post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))

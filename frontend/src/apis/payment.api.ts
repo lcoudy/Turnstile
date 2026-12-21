@@ -14,7 +14,7 @@ export interface PaymentResponse {
 }
 
 /**
- * 최종 결제 승인 요청 (PAYMENT 토큰 필요)
+ * 请求最终支付确认（需要 PAYMENT 令牌）
  */
 export const confirmPayment = async (request: PaymentRequest): Promise<PaymentResponse> => {
   const response = await apiClient.post("/payments", request);

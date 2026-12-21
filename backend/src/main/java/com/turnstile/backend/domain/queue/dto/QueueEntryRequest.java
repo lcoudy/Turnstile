@@ -4,7 +4,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
 /**
- * 대기열 진입을 위한 요청 데이터입니다.
+ * 进入队列的请求数据。
  */
 public record QueueEntryRequest(
         @NotNull(message = "concertId는 필수 값입니다.")

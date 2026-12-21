@@ -13,16 +13,16 @@ import java.time.LocalDateTime;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * 결제 이력 엔티티의 JPA 영속성 저장을 검증하는 데이터 계층 테스트입니다.
+ * 验证支付记录实体 JPA 持久化保存的数据层测试。
  */
 class PaymentRepositoryTest extends RepositoryIntegrationTest {
 
     @Autowired private PaymentRepository paymentRepository;
 
     @Test
-    @DisplayName("결제 이력 저장 시 식별자가 생성되고 기록 시간이 자동 저장되어야 한다")
+    @DisplayName("保存支付记录时应生成标识符并自动记录创建时间")
     void should_persist_payment_history_correctly() {
-        // given: 결제 엔티티 생성
+        // given: 创建支付实体
         Payment payment = Payment.builder()
                 .groupId("group-1")
                 .amount(150000L)
@@ -30,10 +30,10 @@ class PaymentRepositoryTest extends RepositoryIntegrationTest {
                 .paidAt(LocalDateTime.now())
                 .build();
 
-        // when: DB 저장
+        // when: 保存至 DB
         Payment saved = paymentRepository.save(payment);
 
-        // then: 식별자 및 생성일자 검증
+        // then: 验证标识符及创建日期
         assertThat(saved.getId()).isNotNull();
         assertThat(saved.getCreatedAt()).isNotNull();
     }

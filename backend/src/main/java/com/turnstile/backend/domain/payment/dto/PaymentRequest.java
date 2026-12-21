@@ -5,7 +5,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
 /**
- * 결제 승인을 요청하기 위한 데이터 전송 객체입니다.
+ * 用于请求支付确认的数据传输对象。
  */
 public record PaymentRequest(
         @NotBlank(message = "groupId는 필수 값입니다.")

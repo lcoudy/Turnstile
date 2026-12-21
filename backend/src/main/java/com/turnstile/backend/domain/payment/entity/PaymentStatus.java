@@ -1,6 +1,6 @@
 package com.turnstile.backend.domain.payment.entity;
 
 public enum PaymentStatus {
-    PAID,      // 결제 승인
-    REFUNDED   // 결제 취소
+    PAID,      // 支付成功
+    REFUNDED   // 已退款（支付取消）
 }

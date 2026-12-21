@@ -15,17 +15,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.turnstile.backend.support.ReservationPaymentTestSupport;
 
 /**
- * 결제 API 호출 시 결제 토큰의 예약 그룹 일치 여부, 클레임 규격 및 예약 소유자 권한 검증을 수행하는 통합 테스트입니다.
+ * 验证调用支付 API 时对支付令牌预约组匹配性、Claim 规范及预约所有者权限校验的集成测试。
  */
 class PaymentAuthorizationIntegrationTest extends ReservationPaymentTestSupport {
 
     @Test
-    @DisplayName("결제 토큰의 예약 그룹, 필수 클레임 및 예약 소유자 일치 여부에 따라 결제 요청을 인가하거나 차단한다")
+    @DisplayName("根据支付令牌的预约组、必需 Claim 及预约所有者是否一致来鉴权放行或拦截支付请求")
     void paymentHttpChecksTokenGroupAndOwner() throws Exception {
-        // given: userA가 2개 좌석을 임시 점유하여 결제 토큰을 발급받은 상태
+        // given: userA 临时锁定 2 个座位并获取支付令牌的状态
         ReservationResponse reserved = reserve(userA, seatIds.subList(0, 2));
 
-        // when & then: 토큰의 예약 그룹과 요청 본문의 그룹 ID가 다르면 403 응답 확인
+        // when & then: 验证令牌预约组与请求体组 ID 不一致时返回 403 响应
         mockMvc.perform(post("/api/v1/payments")
                         .header("Authorization", "Bearer " + reserved.accessToken())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -33,7 +33,7 @@ class PaymentAuthorizationIntegrationTest extends ReservationPaymentTestSupport 
                                 paymentRequest("different-group", 2000L))))
                 .andExpect(status().isForbidden());
 
-        // when & then: 그룹 클레임이 누락된 기존 PAYMENT 토큰으로 요청 시 401 응답 확인
+        // when & then: 验证使用缺少组 Claim 的旧版 PAYMENT 令牌请求时返回 401 响应
         String legacyToken = jwtProvider.generateToken(userA.getId(), TokenType.PAYMENT);
 
         mockMvc.perform(post("/api/v1/payments")
@@ -43,7 +43,7 @@ class PaymentAuthorizationIntegrationTest extends ReservationPaymentTestSupport 
                                 paymentRequest(reserved.groupId(), 2000L))))
                 .andExpect(status().isUnauthorized());
 
-        // when & then: 서명과 그룹이 유효하더라도 예약 소유자가 다른 토큰으로 요청 시 403 응답 확인
+        // when & then: 即使签名和预约组有效，验证预约所有者不一致的令牌请求时返回 403 响应
         String otherUserToken = jwtProvider.generatePaymentToken(
                 userB.getId(),
                 reserved.groupId(),
@@ -60,7 +60,7 @@ class PaymentAuthorizationIntegrationTest extends ReservationPaymentTestSupport 
         assertThat(payments.count()).isZero();
         assertThat(users.findById(userA.getId()).orElseThrow().getBalance()).isEqualTo(10000L);
 
-        // when & then: 예약 소유자와 그룹 정보가 모두 일치하는 정상 토큰으로 요청 시 200 응답 및 결제 완료 확인
+        // when & then: 验证预约所有者与预约组信息均一致的正常令牌请求返回 200 响应并完成支付
         mockMvc.perform(post("/api/v1/payments")
                         .header("Authorization", "Bearer " + reserved.accessToken())
                         .contentType(MediaType.APPLICATION_JSON)

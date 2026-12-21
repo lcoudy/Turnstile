@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 사용자 정보 조회 및 잔액 차감/충전 비즈니스 로직을 담당하는 서비스입니다.
+ * 负责用户信息查询及余额扣减/充值业务逻辑的服务。
  */
 @Slf4j
 @Service
@@ -19,11 +19,11 @@ public class UserService {
     private final UserRepository userRepository;
 
     /**
-     * 사용자의 잔액을 차감합니다.
-     * 잔액이 부족할 경우 예외를 발생시킵니다.
-     * @param userId 사용자 식별자
-     * @param amount 차감할 금액
-     * @return 차감 후 최신 잔액
+     * 扣减用户余额。
+     * 余额不足时抛出异常。
+     * @param userId 用户标识
+     * @param amount 待扣减金额
+     * @return 扣减后的最新余额
      */
     @Transactional
     public Long deductBalance(Long userId, Long amount) {
@@ -34,7 +34,7 @@ public class UserService {
             throw new TurnstileException(ErrorCode.INSUFFICIENT_BALANCE);
         }
 
-        // clearAutomatically = true 옵션으로 영속성 컨텍스트가 비워졌으므로 DB에서 최신 상태 조회
+        // 由于 clearAutomatically = true 选项已清空持久化上下文，从 DB 重新查询最新状态
         Long remainingBalance = userRepository.findById(userId)
                 .orElseThrow(() -> new TurnstileException(ErrorCode.USER_NOT_FOUND))
                 .getBalance();
@@ -44,9 +44,9 @@ public class UserService {
     }
 
     /**
-     * 사용자의 현재 잔액을 조회합니다.
-     * @param userId 사용자 식별자
-     * @return 현재 잔액
+     * 查询用户的当前余额。
+     * @param userId 用户标识
+     * @return 当前余额
      */
     @Transactional(readOnly = true)
     public Long getBalance(Long userId) {
@@ -59,10 +59,10 @@ public class UserService {
     }
 
     /**
-     * 사용자의 계좌에 금액을 충전합니다.
-     * @param userId 사용자 식별자
-     * @param amount 충전할 금액
-     * @return 충전 후 최신 잔액
+     * 为用户账户充值金额。
+     * @param userId 用户标识
+     * @param amount 待充值金额
+     * @return 充值后的最新余额
      */
     @Transactional
     public Long chargeBalance(Long userId, Long amount) {
@@ -77,7 +77,7 @@ public class UserService {
 
         log.info("[User] Charge Balance | Success (userId: {}, amount: {})", userId, amount);
 
-        // clearAutomatically = true 옵션으로 영속성 컨텍스트가 비워졌으므로 DB에서 최신 상태 조회
+        // 由于 clearAutomatically = true 选项已清空持久化上下文，从 DB 重新查询最新状态
         return userRepository.findById(userId)
                 .orElseThrow(() -> new TurnstileException(ErrorCode.USER_NOT_FOUND))
                 .getBalance();

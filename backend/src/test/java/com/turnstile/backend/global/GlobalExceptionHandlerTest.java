@@ -17,7 +17,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * 전역 예외 핸들러가 다양한 예외 상황에 대해 올바른 HTTP 응답을 반환하는지 검증하는 테스트입니다.
+ * 验证全局异常处理器针对各类异常场景返回正确 HTTP 响应的测试。
  */
 class GlobalExceptionHandlerTest {
 
@@ -31,7 +31,7 @@ class GlobalExceptionHandlerTest {
     }
 
     /**
-     * 테스트 목적으로 사용하는 임시 컨트롤러입니다.
+     * 供测试使用的临时控制器。
      */
     @RestController
     static class TestController {
@@ -51,11 +51,11 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    @DisplayName("TurnstileException 발생 시 정의된 에러 코드와 4xx 응답을 반환한다")
+    @DisplayName("发生 TurnstileException 时，返回已定义的错误码与 4xx 响应")
     void handleTurnstileExceptionTest() throws Exception {
-        // given: 테스트용 API 경로가 존재함
+        // given: 存在测试用 API 路径
 
-        // when & then: 커스텀 예외 발생 시 JSON 응답 규격을 확인함
+        // when & then: 验证抛出自定义异常时的 JSON 响应规范
         mockMvc.perform(get("/test/exception"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("U002"))
@@ -63,11 +63,11 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    @DisplayName("정의되지 않은 시스템 예외 발생 시 500 응답과 공통 메시지를 반환한다")
+    @DisplayName("发生未定义的系统异常时，返回 500 响应与通用消息")
     void handleGeneralExceptionTest() throws Exception {
-        // given: 예상치 못한 런타임 예외가 발생함
+        // given: 发生未预期的运行时异常
 
-        // when & then: 내부 메시지는 숨기고 표준 500 응답을 확인함
+        // when & then: 验证隐藏内部消息并返回标准 500 响应
         mockMvc.perform(get("/test/unhandled"))
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.code").value("C002"))
@@ -75,11 +75,11 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    @DisplayName("지원하지 않는 HTTP Method 호출 시 405 응답을 반환한다")
+    @DisplayName("调用不支持的 HTTP Method 时，返回 405 响应")
     void handleMethodNotSupportedExceptionTest() throws Exception {
-        // given: GET만 허용된 엔드포인트에 POST로 요청함
+        // given: 向仅允许 GET 的端点发起 POST 请求
 
-        // when & then: 405 Method Not Allowed 응답을 확인함
+        // when & then: 验证返回 405 Method Not Allowed 响应
         mockMvc.perform(post("/test/method"))
                 .andExpect(status().isMethodNotAllowed())
                 .andExpect(jsonPath("$.code").value("C003"));

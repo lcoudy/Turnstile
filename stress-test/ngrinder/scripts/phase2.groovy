@@ -13,8 +13,8 @@ import org.junit.runner.RunWith
 import java.util.concurrent.ThreadLocalRandom
 
 /**
- * 좌석 선점 및 결제 동시성 테스트 (Phase 2)
- * 흐름: 로그인 -> 대기열 ACTIVE 폴링 -> 좌석 조회 -> 선점(경쟁 유도) -> 결제
+ * 抢座锁座与支付并发测试 (Phase 2)
+ * 流程：登录 -> 轮询队列 ACTIVE -> 座位查询 -> 锁座（制造竞态）-> 支付
  */
 @RunWith(GrinderRunner)
 class TurnstileTicketingTest {
@@ -26,7 +26,7 @@ class TurnstileTicketingTest {
 
     @BeforeProcess
     public static void beforeProcess() {
-        // 장시간 폴링(최대 60초)을 고려하여 커넥션 타임아웃 연장
+        // 考虑到长时间轮询（最长 60 秒），延长连接超时时间
         HTTPPluginControl.getConnectionDefaults().timeout = 6000
 
         testLogin = new GTest(1, "1_Login_API")
@@ -64,7 +64,7 @@ class TurnstileTicketingTest {
             long concertId = 1L
             long scheduleId = 1L
 
-            // Step 1: 로그인
+            // Step 1: 登录
             def loginRes = reqLogin.POST("${baseUrl}/api/v1/auth/login",
                     JsonOutput.toJson([username: username]).getBytes(),
                     [new NVPair("Content-Type", "application/json")] as NVPair[])
@@ -77,7 +77,7 @@ class TurnstileTicketingTest {
             }
             String identityToken = new JsonSlurper().parseText(loginRes.text).accessToken
 
-            // Step 2: 대기열 등록 (Redis Sorted Set)
+            // Step 2: 注册排队 (Redis Sorted Set)
             def entryRes = reqEntry.POST("${baseUrl}/api/v1/queue/entry",
                     JsonOutput.toJson([concertId: concertId]).getBytes(),
                     [new NVPair("Authorization", "Bearer ${identityToken}"), new NVPair("Content-Type", "application/json")] as NVPair[])
@@ -89,7 +89,7 @@ class TurnstileTicketingTest {
                 return
             }
 
-            // Step 3: 대기열 ACTIVE 상태 폴링 (최대 30초)
+            // Step 3: 轮询队列 ACTIVE 状态（最长 30 秒）
             boolean isActive = false
             String queueToken = null
             for (int i = 0; i < 60; i++) {
@@ -114,7 +114,7 @@ class TurnstileTicketingTest {
                 return
             }
 
-            // Step 4: 좌석 조회
+            // Step 4: 座位查询
             def seatsRes = reqSeats.GET("${baseUrl}/api/v1/schedules/${scheduleId}/seats", null,
                     [new NVPair("Authorization", "Bearer ${queueToken}")] as NVPair[])
             if (seatsRes.statusCode != 200) {
@@ -124,7 +124,7 @@ class TurnstileTicketingTest {
                 return
             }
 
-            // Step 5: 좌석 예약 (상위 50개 좌석에 요청을 집중시켜 동시성 충돌 유도)
+            // Step 5: 预约座位（将请求集中在前 50 个座位以诱发并发冲突）
             int seatCount = ThreadLocalRandom.current().nextInt(1, 5)
             long startSeatId = ThreadLocalRandom.current().nextLong(1, 51 - seatCount)
 
@@ -137,7 +137,7 @@ class TurnstileTicketingTest {
             def reserveRes = reqReserve.POST("${baseUrl}/api/v1/reservations", reserveBody.getBytes(),
                     [new NVPair("Content-Type", "application/json"), new NVPair("Authorization", "Bearer ${queueToken}")] as NVPair[])
 
-            // 409(이미 선점됨)는 동시성 경쟁에 따른 정상 응답으로 처리
+            // 409（已被抢占）视为并发竞态下的正常响应
             if (![200, 409].contains(reserveRes.statusCode)) {
                 grinder.logger.warn(
                         "Reservation failed - user: ${username}, status: ${reserveRes.statusCode}"
@@ -145,7 +145,7 @@ class TurnstileTicketingTest {
                 return
             }
 
-            // Step 6: 결제 처리 (예약 성공한 유저만 진입)
+            // Step 6: 支付处理（仅预约成功的用户进入）
             if (reserveRes.statusCode == 200) {
                 def reserveJson = new JsonSlurper().parseText(reserveRes.text)
                 long totalAmount = 150000L * targetSeatIds.size()
@@ -160,7 +160,7 @@ class TurnstileTicketingTest {
                     )
                 }
             }
-            grinder.sleep(1000)  // 실제 유저가 좌석을 둘러보는 잔류 시간 시뮬레이션
+            grinder.sleep(1000)  // 模拟真实用户浏览座位的停留时间
         } catch (Exception e) {
             grinder.logger.error("Unexpected ticketing flow error", e)
             grinder.sleep(1000)

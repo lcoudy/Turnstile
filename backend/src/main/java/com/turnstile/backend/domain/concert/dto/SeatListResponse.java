@@ -3,7 +3,7 @@ package com.turnstile.backend.domain.concert.dto;
 import java.util.List;
 
 /**
- * 특정 회차의 전체 좌석 목록 응답 데이터입니다.
+ * 指定场次的全部座位列表响应数据。
  */
 public record SeatListResponse(
         Long scheduleId,

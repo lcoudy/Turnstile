@@ -21,8 +21,8 @@ services:
       - --max-connections=1000
       - --innodb_flush_log_at_trx_commit=2
       - --sync_binlog=0
-      - --innodb_lock_wait_timeout=3 # 신규
-      - --innodb_buffer_pool_size=512M # 신규
+      - --innodb_lock_wait_timeout=3 # 新增
+      - --innodb_buffer_pool_size=512M # 新增
     deploy:
       resources:
         limits:

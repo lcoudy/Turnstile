@@ -17,7 +17,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 /**
- * 공통 캐시 무효화 컴포넌트의 동작을 검증하는 테스트입니다.
+ * 验证通用缓存失效组件行为的测试。
  */
 @ExtendWith(MockitoExtension.class)
 class CacheEvictorUnitTest {
@@ -29,35 +29,35 @@ class CacheEvictorUnitTest {
     private CacheEvictor cacheEvictor;
 
     @Test
-    @DisplayName("좌석 캐시 무효화 시 해당 회차의 정확한 Redis 캐시 키만 삭제한다")
+    @DisplayName("使座位缓存失效时，仅删除对应场次的精确 Redis 缓存键")
     void deletesOnlyExactSeatCacheKey() {
-        // given: 대상 회차의 캐시 키 삭제 성공 응답이 설정됨
+        // given: 配置目标场次缓存键删除成功的响应
         given(redisTemplate.delete("concert:schedule:100:seats")).willReturn(true);
 
-        // when: 캐시 무효화 메서드를 실행함
+        // when: 执行缓存失效方法
         cacheEvictor.evictSeatCache(100L);
 
-        // then: 지정된 단일 캐시 키만 삭제되고 추가 Redis 호출이 없음을 검증함
+        // then: 验证仅删除指定的单个缓存键且无额外 Redis 调用
         verify(redisTemplate).delete("concert:schedule:100:seats");
         verifyNoMoreInteractions(redisTemplate);
     }
 
     @Test
-    @DisplayName("삭제 대상 좌석 캐시가 이미 존재하지 않아도 예외 없이 정상 종료한다")
+    @DisplayName("待删除的座位缓存已不存在时，也应无异常正常结束")
     void absentCacheIsNotAnError() {
-        // given: 대상 회차의 캐시 키가 이미 부재한 상태(false 반환)가 설정됨
+        // given: 配置目标场次缓存键已不存在的状态（返回 false）
         given(redisTemplate.delete("concert:schedule:100:seats")).willReturn(false);
 
-        // when & then: 예외를 발생시키지 않고 정상적으로 처리됨을 검증함
+        // when & then: 验证不抛出异常并正常处理
         assertDoesNotThrow(() -> cacheEvictor.evictSeatCache(100L));
     }
 
     @Test
     void redisFailureIsPassedToCaller() {
-        // given: Redis 삭제 요청 시 연결 실패 예외가 발생하도록 설정됨
+        // given: 配置 Redis 删除请求时抛出连接失败异常
         given(redisTemplate.delete("concert:schedule:100:seats")).willThrow(new RedisConnectionFailureException("test failure"));
 
-        // when & then: 발생한 Redis 예외가 호출부로 그대로 전파됨을 검증함
+        // when & then: 验证发生的 Redis 异常原样传播给调用方
         assertThrows(
                 RedisConnectionFailureException.class,
                 () -> cacheEvictor.evictSeatCache(100L)

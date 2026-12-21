@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.BDDMockito.given;
 
 /**
- * 유저 서비스의 비즈니스 로직 및 자원 검증 예외 처리를 검증하는 단위 테스트입니다.
+ * 验证用户服务业务逻辑及资源校验异常处理的单元测试。
  */
 @ExtendWith(MockitoExtension.class)
 class UserServiceTest {
@@ -29,42 +29,42 @@ class UserServiceTest {
     @InjectMocks private UserService userService;
 
     @Test
-    @DisplayName("충전 금액이 0 이하일 경우 INVALID_INPUT_VALUE 예외가 발생해야 한다")
+    @DisplayName("充值金额小于等于 0 时，应抛出 INVALID_INPUT_VALUE 异常")
     void should_throw_exception_when_charge_amount_is_invalid() {
-        // given: 유효하지 않은 충전 금액 세팅
+        // given: 设置无效的充值金额
         Long userId = 1L;
         Long invalidAmount = -5000L;
 
-        // when & then: 예외 발생 및 에러 코드 검증
+        // when & then: 验证抛出异常及错误码
         TurnstileException exception = assertThrows(TurnstileException.class,
                 () -> userService.chargeBalance(userId, invalidAmount));
         assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.INVALID_INPUT_VALUE);
     }
 
     @Test
-    @DisplayName("보유 잔액보다 많은 금액을 차감 시도할 경우 INSUFFICIENT_BALANCE 예외가 발생해야 한다")
+    @DisplayName("尝试扣减超过持有余额的金额时，应抛出 INSUFFICIENT_BALANCE 异常")
     void should_throw_exception_when_balance_is_insufficient() {
-        // given: 유저 정보 확보 및 차감 쿼리가 0건을 업데이트(실패)하도록 모킹
+        // given: 准备用户信息，并模拟扣减查询更新 0 行（失败）
         Long userId = 1L;
         Long deductAmount = 10000L;
         User user = User.builder().id(userId).balance(5000L).build();
         given(userRepository.findById(userId)).willReturn(Optional.of(user));
         given(userRepository.deductBalance(userId, deductAmount)).willReturn(0);
 
-        // when & then: 잔액 부족 예외 발생 검증
+        // when & then: 验证抛出余额不足异常
         TurnstileException exception = assertThrows(TurnstileException.class,
                 () -> userService.deductBalance(userId, deductAmount));
         assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.INSUFFICIENT_BALANCE);
     }
 
     @Test
-    @DisplayName("존재하지 않는 유저의 잔액을 조회할 경우 USER_NOT_FOUND 예외가 발생해야 한다")
+    @DisplayName("查询不存在用户的余额时，应抛出 USER_NOT_FOUND 异常")
     void should_throw_exception_when_user_not_found_on_get_balance() {
-        // given: 존재하지 않는 유저 모킹
+        // given: 模拟用户不存在
         Long invalidUserId = 999L;
         given(userRepository.findById(invalidUserId)).willReturn(Optional.empty());
 
-        // when & then: 유저 찾을 수 없음 예외 발생 검증
+        // when & then: 验证抛出用户不存在异常
         TurnstileException exception = assertThrows(TurnstileException.class,
                 () -> userService.getBalance(invalidUserId));
         assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.USER_NOT_FOUND);

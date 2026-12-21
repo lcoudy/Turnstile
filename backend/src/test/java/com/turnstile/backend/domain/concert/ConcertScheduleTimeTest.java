@@ -21,7 +21,7 @@ class ConcertScheduleTimeTest {
     }
 
     @Test
-    @DisplayName("예매 오픈 시각 정각부터 예매가 가능하고 직전 시각에는 불가능해야 한다")
+    @DisplayName("开票前不可预约，从开票时刻起允许预约")
     void should_include_opening_time_as_reservable() {
         ConcertSchedule schedule = schedule();
 
@@ -31,7 +31,7 @@ class ConcertScheduleTimeTest {
     }
 
     @Test
-    @DisplayName("공연 시작 시각 정각부터는 예매가 불가능하고 직전 시각까지만 가능해야 한다")
+    @DisplayName("仅演出开始前可预约，从演出开始时刻起不可预约")
     void should_exclude_concert_start_time_from_reservable() {
         ConcertSchedule schedule = schedule();
 

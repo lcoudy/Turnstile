@@ -13,7 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /**
- * 사용자의 인증 절차 및 로그인 비즈니스 로직을 담당하는 서비스입니다.
+ * 负责用户认证流程与登录业务逻辑的服务。
  */
 @Slf4j
 @Service
@@ -24,15 +24,15 @@ public class AuthService {
     private final JwtProvider jwtProvider;
 
     /**
-     * 사용자 자격 증명을 확인하고 로그인 응답 정보를 생성합니다.
-     * @param request 로그인 요청 정보
-     * @return 로그인 결과 정보
+     * 校验用户凭据并生成登录响应信息。
+     * @param request 登录请求信息
+     * @return 登录结果信息
      */
     public LoginResponse login(LoginRequest request) {
         User user = userRepository.findByUsername(request.username())
                 .orElseThrow(() -> new TurnstileException(ErrorCode.USER_NOT_FOUND, "요청 아이디: " + request.username()));
 
-        // IDENTITY 토큰 발급
+        // 签发 IDENTITY 令牌
         String accessToken = jwtProvider.generateToken(user.getId(), TokenType.IDENTITY);
         log.info("[Auth] Login | Success (userId: {}, username: {})", user.getId(), user.getUsername());
 

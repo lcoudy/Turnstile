@@ -27,7 +27,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /**
- * 시스템 보안 계층인 인터셉터의 3-Tier 토큰 권한 검증과 리졸버의 동작을 검증합니다.
+ * 验证系统安全层拦截器的三级权限令牌校验与参数解析器的行为。
  */
 @ExtendWith(MockitoExtension.class)
 class AuthSecurityTest {
@@ -48,7 +48,7 @@ class AuthSecurityTest {
     }
 
     /**
-     * 3-Tier 권한 레벨별 인터셉터 동작을 검증하기 위한 더미 컨트롤러입니다.
+     * 用于验证各三级权限级别拦截器行为的模拟控制器。
      */
     @RestController
     static class SecurityTestController {
@@ -64,16 +64,16 @@ class AuthSecurityTest {
     }
 
     @Test
-    @DisplayName("유효한 IDENTITY 토큰으로 기본 권한 API 요청 시 인터셉터를 통과해야 한다")
+    @DisplayName("使用有效 IDENTITY 令牌请求基础权限 API 时应通过拦截器")
     void should_pass_base_api_with_identity_token() throws Exception {
-        // given: 유효한 IDENTITY 토큰 및 Claims 모킹 설정
+        // given: 配置有效 IDENTITY 令牌及 Claims Mock
         String token = "valid.identity.token";
         Claims claims = mock(Claims.class);
         given(claims.getSubject()).willReturn("1");
         given(claims.get("type", String.class)).willReturn(TokenType.IDENTITY.name());
         given(jwtProvider.parseClaims(token)).willReturn(claims);
 
-        // when & then: Level 1 해당 API 호출 시 통과 확인
+        // when & then: 验证调用 Level 1 对应 API 时通过拦截器
         mockMvc.perform(get("/api/v1/users/dummy")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
@@ -81,16 +81,16 @@ class AuthSecurityTest {
     }
 
     @Test
-    @DisplayName("권한이 낮은 IDENTITY 토큰으로 결제(PAYMENT) API 요청 시 ACCESS_DENIED 예외가 발생해야 한다")
+    @DisplayName("使用低权限 IDENTITY 令牌请求支付 (PAYMENT) API 时应抛出 ACCESS_DENIED 异常")
     void should_return_403_when_accessing_payment_with_identity_token() throws Exception {
-        // given: 권한이 낮은 IDENTITY 토큰 및 Claims 모킹 설정
+        // given: 配置低权限 IDENTITY 令牌及 Claims Mock
         String token = "valid.identity.token";
         Claims claims = mock(Claims.class);
         given(claims.getSubject()).willReturn("1");
         given(claims.get("type", String.class)).willReturn(TokenType.IDENTITY.name());
         given(jwtProvider.parseClaims(token)).willReturn(claims);
 
-        // when & then: 권한 부족으로 인한 403 및 A003 코드 확인
+        // when & then: 验证因权限不足返回 403 状态码及 A003 错误码
         mockMvc.perform(get("/api/v1/payments/dummy")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isForbidden())
@@ -98,25 +98,25 @@ class AuthSecurityTest {
     }
 
     @Test
-    @DisplayName("토큰이 헤더에 아예 존재하지 않으면 인터셉터에서 401 응답을 반환해야 한다")
+    @DisplayName("请求头中完全缺少令牌时拦截器应返回 401 响应")
     void should_return_401_when_token_is_missing() throws Exception {
-        // given: Authorization 헤더가 없는 상태의 요청
+        // given: 不包含 Authorization 请求头的请求
 
-        // when & then: 토큰 누락으로 인한 INVALID_TOKEN 예외 확인
+        // when & then: 验证因缺少令牌触发 INVALID_TOKEN 异常
         mockMvc.perform(get("/api/v1/users/dummy"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value(ErrorCode.INVALID_TOKEN.getCode()));
     }
 
     @Test
-    @DisplayName("토큰이 만료된 경우 인터셉터에서 401 응답을 반환해야 한다")
+    @DisplayName("令牌已过期时拦截器应返回 401 响应")
     void should_return_401_when_token_is_expired() throws Exception {
-        // given: Provider 추출 로직에서 EXPIRED_TOKEN 예외를 던지도록 모킹
+        // given: Mock Provider 解析逻辑抛出 EXPIRED_TOKEN 异常
         String token = "expired.token";
         willThrow(new TurnstileException(ErrorCode.EXPIRED_TOKEN))
                 .given(jwtProvider).parseClaims(token);
 
-        // when & then: 글로벌 핸들러를 거쳐 정확한 에러 코드 확인
+        // when & then: 验证经全局异常处理器返回准确的错误码
         mockMvc.perform(get("/api/v1/users/dummy")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isUnauthorized())

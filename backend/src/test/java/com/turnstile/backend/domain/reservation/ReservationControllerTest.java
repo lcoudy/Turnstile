@@ -30,7 +30,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * 예약 도메인의 컨트롤러 엔드포인트 동작과 응답 규격을 검증하는 테스트입니다.
+ * 验证预约领域控制器端点行为及响应规范的测试。
  */
 @WebMvcTest(ReservationController.class)
 class ReservationControllerTest {
@@ -50,7 +50,7 @@ class ReservationControllerTest {
     }
 
     @Test
-    @DisplayName("좌석 예약 요청 시 그룹 ID와 결제 토큰을 포함한 규격화된 JSON을 반환해야 한다")
+    @DisplayName("请求座位预约时，应返回包含预约组 ID 与支付令牌的规范化 JSON")
     void should_return_reservation_response_on_reserve_seats() throws Exception {
         // given
         ReservationRequest request = new ReservationRequest(100L, List.of(10L, 11L));
@@ -69,7 +69,7 @@ class ReservationControllerTest {
     }
 
     @Test
-    @DisplayName("내 예약 확인 시 예약 상세 목록을 JSON 배열로 반환해야 한다")
+    @DisplayName("查询我的预约时，应以 JSON 数组形式返回预约明细列表")
     void should_return_my_reservation_list() throws Exception {
         // given
         MyReservationResponse response = new MyReservationResponse(1L, "group-1", "아이유 콘서트", LocalDateTime.now(), 15, ReservationStatus.PENDING, 150000L, LocalDateTime.now());

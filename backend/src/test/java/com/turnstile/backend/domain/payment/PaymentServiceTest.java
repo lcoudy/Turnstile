@@ -69,7 +69,7 @@ class PaymentServiceTest {
     }
 
     @Test
-    @DisplayName("결제 성공 시 모든 검증을 통과하고 PAID 상태와 잔액을 반환해야 한다")
+    @DisplayName("支付成功时应通过所有校验并返回 PAID 状态与余额")
     void should_return_success_response_when_all_validations_pass() {
         String groupId = "success-group";
         given(reservationRepository.findPaymentDetailsByGroupId(groupId))
@@ -90,7 +90,7 @@ class PaymentServiceTest {
     }
 
     @Test
-    @DisplayName("결제 요청 유저와 예약 소유자가 다를 경우 FORBIDDEN_USER 예외가 발생해야 한다")
+    @DisplayName("支付请求用户与预约所有者不一致时应抛出 FORBIDDEN_USER 异常")
     void should_throw_exception_when_payment_user_does_not_match_reservation_owner() {
         String groupId = "test-group";
         given(reservationRepository.findPaymentDetailsByGroupId(groupId))
@@ -105,7 +105,7 @@ class PaymentServiceTest {
     }
 
     @Test
-    @DisplayName("예약에 기록된 콘서트 ID와 결제 요청의 콘서트 ID가 다를 경우 INVALID_INPUT_VALUE 예외가 발생해야 한다")
+    @DisplayName("预约记录的演唱会 ID 与支付请求的演唱会 ID 不一致时应抛出 INVALID_INPUT_VALUE 异常")
     void should_throw_exception_when_concert_id_mismatches() {
         String groupId = "test-group";
         given(reservationRepository.findPaymentDetailsByGroupId(groupId))
@@ -120,7 +120,7 @@ class PaymentServiceTest {
     }
 
     @Test
-    @DisplayName("요청 금액과 실제 예약 금액의 총합이 다를 경우 PAYMENT_AMOUNT_MISMATCH 예외가 발생해야 한다")
+    @DisplayName("请求金额与实际预约总金额不一致时应抛出 PAYMENT_AMOUNT_MISMATCH 异常")
     void should_throw_exception_when_amount_mismatches() {
         String groupId = "test-group";
         given(reservationRepository.findPaymentDetailsByGroupId(groupId))
@@ -134,7 +134,7 @@ class PaymentServiceTest {
     }
 
     @Test
-    @DisplayName("이미 PAID 상태이거나 EXPIRED 상태인 예약 건에 대해 결제 시도 시 ALREADY_PAID 예외가 발생해야 한다")
+    @DisplayName("尝试支付已处于 PAID 或 EXPIRED 状态的预约时应抛出 ALREADY_PAID 异常")
     void should_throw_exception_when_reservation_is_already_paid_or_expired() {
         String groupId = "test-group";
         given(reservationRepository.findPaymentDetailsByGroupId(groupId))

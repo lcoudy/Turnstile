@@ -3,9 +3,9 @@ import { useAuthStore } from "../store/useAuthStore";
 import toast from "react-hot-toast";
 
 /**
- * 전역 API 클라이언트입니다.
- * 백엔드의 3-Tier 하이브리드 토큰 정책에 맞춰 엔드포인트별로 적절한 권한을 동적으로 주입하고,
- * 응답 에러(401 등) 발생 시 권한 수준에 맞는 세션 롤백 처리를 수행합니다.
+ * 全局 API 客户端。
+ * 遵循后端三级混合令牌策略，根据不同接口动态注入相应权限令牌，
+ * 并在发生响应错误（如 401）时，按照权限级别执行会话回滚处理。
  */
 export const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || "/api/v1",
@@ -15,7 +15,7 @@ export const apiClient = axios.create({
   },
 });
 
-// API 호출 전 URL을 분석하여 알맞은 계층의 토큰 주입
+// 调用 API 前分析 URL 并注入对应层级的令牌
 apiClient.interceptors.request.use(
   (config) => {
     const url = config.url || "";
@@ -23,7 +23,7 @@ apiClient.interceptors.request.use(
 
     let tokenToInject: string | null = null;
 
-    // 백엔드 AuthInterceptor 정책에 따른 3-Tier 토큰 선별 로직
+    // 根据后端 AuthInterceptor 策略执行三级令牌筛选逻辑
     if (url.startsWith("/payments")) {
       // LEVEL 3
       tokenToInject = paymentToken || queueToken || identityToken;
@@ -47,7 +47,7 @@ apiClient.interceptors.request.use(
   (error) => Promise.reject(error),
 );
 
-// 백엔드의 인가 실패(401) 응답에 대한 클라이언트 방어 로직
+// 针对后端鉴权失败 (401) 响应的客户端防御逻辑
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
@@ -56,14 +56,14 @@ apiClient.interceptors.response.use(
       const url = error.config.url || "";
 
       if (status === 401) {
-        // 예매/결제 도메인에서 발생한 단기 토큰 만료인 경우
+        // 购票/支付领域发生的短期令牌过期情况
         if (url.startsWith("/reservations") || url.startsWith("/payments") || url.startsWith("/schedules")) {
           console.warn(`[Network] Interceptor | 401 Unauthorized - 예매/결제 단기 토큰 만료 처리 (URL: ${url})`);
-          // 전체 로그아웃을 방지하고 해당 1회성/단기 토큰만 안전하게 파기
+          // 避免触发整体登出，仅安全销毁该一次性/短期令牌
           useAuthStore.getState().clearCheckoutTokens();
         } else {
           console.warn(`[Network] Interceptor | 401 Unauthorized - 메인 세션 만료, 강제 로그아웃 (URL: ${url})`);
-          // 기본 로그인(IDENTITY) 토큰 자체가 만료된 경우에만 전체 세션 초기화 및 로그인 화면으로 강제 이동
+          // 仅当基础登录 (IDENTITY) 令牌本身过期时，才重置整体会话并强制跳转至登录页
           useAuthStore.getState().clearAllTokens();
           window.location.href = "/login";
           toast.error("세션이 만료되었습니다. 다시 로그인해주세요.");

@@ -5,7 +5,7 @@ import com.turnstile.backend.domain.concert.entity.Concert;
 import java.time.LocalDateTime;
 
 /**
- * 콘서트 기본 정보 응답 데이터입니다.
+ * 演唱会基本信息响应数据。
  */
 public record ConcertResponse(
         Long id,

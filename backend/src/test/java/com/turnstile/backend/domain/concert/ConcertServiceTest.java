@@ -25,7 +25,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 
 /**
- * 콘서트 서비스의 비즈니스 로직 및 자원 검증 예외 처리를 검증하는 단위 테스트입니다.
+ * 验证演唱会服务业务逻辑与资源校验异常处理的单元测试。
  */
 @ExtendWith(MockitoExtension.class)
 class ConcertServiceTest {
@@ -38,22 +38,22 @@ class ConcertServiceTest {
     @InjectMocks private ConcertService concertService;
 
     @Test
-    @DisplayName("존재하지 않는 콘서트 회차 조회 시 CONCERT_NOT_FOUND 예외가 발생해야 한다")
+    @DisplayName("查询不存在的演唱会场次时应抛出 CONCERT_NOT_FOUND 异常")
     void should_throw_exception_when_concert_not_found() {
-        // given: 존재하지 않는 콘서트 식별자 세팅
+        // given: 设置不存在的演唱会标识符
         Long invalidConcertId = 999L;
         given(concertRepository.findById(invalidConcertId)).willReturn(Optional.empty());
 
-        // when & then: 조회 시 예외 발생 확인
+        // when & then: 验证查询时抛出异常
         TurnstileException exception = assertThrows(TurnstileException.class,
                 () -> concertService.getSchedules(invalidConcertId));
         assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.CONCERT_NOT_FOUND);
     }
 
     @Test
-    @DisplayName("존재하지 않는 회차의 좌석 조회 시 SCHEDULE_NOT_FOUND 예외가 발생해야 한다")
+    @DisplayName("查询不存在场次的座位时应抛出 SCHEDULE_NOT_FOUND 异常")
     void should_throw_exception_when_schedule_not_found() {
-        // given: 존재하지 않는 회차 식별자 및 Redis 분산락 획득 세팅
+        // given: 设置不存在的场次标识符及 Redis 分布式锁获取 Mock
         Long invalidScheduleId = 999L;
         String cacheKey = "concert:schedule:" + invalidScheduleId + ":seats";
         String lockKey = "lock:concert:schedule:" + invalidScheduleId;
@@ -63,7 +63,7 @@ class ConcertServiceTest {
         given(valueOperations.setIfAbsent(eq(lockKey), anyString(), any(Duration.class))).willReturn(true);
         given(concertScheduleRepository.findById(invalidScheduleId)).willReturn(Optional.empty());
 
-        // when & then: 조회 시 예외 발생 확인
+        // when & then: 验证查询时抛出异常
         TurnstileException exception = assertThrows(TurnstileException.class,
                 () -> concertService.getSeats(invalidScheduleId));
         assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.SCHEDULE_NOT_FOUND);

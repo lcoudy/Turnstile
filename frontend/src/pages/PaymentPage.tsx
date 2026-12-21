@@ -7,8 +7,8 @@ import { useAuthStore } from "../store/useAuthStore";
 import toast from "react-hot-toast";
 
 /**
- * 임시 점유된 예약 건의 최종 결제를 처리하는 페이지 컴포넌트입니다.
- * 백엔드의 좌석 점유 TTL(5분 30초)과 동기화된 타이머를 운용하며, 초과 시 예약을 파기합니다.
+ * 处理临时锁座预约单最终支付的页面组件。
+ * 维护与后端锁座 TTL（5 分 30 秒）同步的倒计时器，超时后作废预约。
  */
 export const PaymentPage = () => {
   const location = useLocation();
@@ -21,7 +21,7 @@ export const PaymentPage = () => {
   const totalAmount = state?.totalAmount || 0;
   const concertId = state?.concertId;
 
-  // 타이머 및 상태 관리
+  // 计时器及状态管理
   const [timeLeft, setTimeLeft] = useState("05:30");
   const [isExpired, setIsExpired] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -33,13 +33,13 @@ export const PaymentPage = () => {
   const isProcessDoneRef = useRef(false);
   const cleanupTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // 의도된 이탈이 아니면서, 토큰이 있고, 경로가 바뀔 때 라우팅을 차단
+  // 非主动离开且持有令牌并发生路径切换时拦截路由跳转
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
       !isProcessDoneRef.current && paymentToken !== null && currentLocation.pathname !== nextLocation.pathname,
   );
 
-  // blocker가 라우팅을 차단하면 커스텀 이탈 모달 노출
+  // 当 blocker 拦截路由时显示自定义离开确认弹窗
   useEffect(() => {
     if (blocker.state === "blocked") {
       setShowExitModal(true);
@@ -47,14 +47,14 @@ export const PaymentPage = () => {
   }, [blocker.state]);
 
   useEffect(() => {
-    // 좀비 방어: 의도된 이탈이 아닌데 토큰이 없는 경우 (직접 URL 접속 등)
+    // 僵尸会话防御：非主动离开却没有令牌的情况（如直接通过 URL 访问）
     if (!isProcessDoneRef.current && !paymentToken) {
       toast.error("유효하지 않은 접근이거나 결제 세션이 만료되었습니다.", { id: "zombie-guard" });
       navigate("/", { replace: true });
       return;
     }
 
-    // 무한 로딩(새로고침) 방어: 토큰은 있지만 state가 날아간 경우
+    // 无限加载（刷新页面）防御：持有令牌但路由 state 丢失的情况
     if (!isProcessDoneRef.current && (!groupId || !expiredAt || !concertId)) {
       toast.error("결제 정보가 유실되었습니다. 다시 시도해주세요.", { id: "refresh-guard" });
       isProcessDoneRef.current = true;
@@ -63,13 +63,13 @@ export const PaymentPage = () => {
       return;
     }
 
-    // Strict Mode 방어용 타이머 초기화
+    // 用于防御 Strict Mode 的计时器清理
     if (cleanupTimerRef.current) {
       clearTimeout(cleanupTimerRef.current);
       cleanupTimerRef.current = null;
     }
 
-    // 브라우저 탭 닫기/새로고침 방어
+    // 防御浏览器标签页关闭/刷新
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
       if (!isProcessDoneRef.current) {
         e.preventDefault();
@@ -78,12 +78,12 @@ export const PaymentPage = () => {
     };
     window.addEventListener("beforeunload", handleBeforeUnload);
 
-    // 언보안 권한 회수
+    // 组件卸载时按需清除令牌
     return () => {
       window.removeEventListener("beforeunload", handleBeforeUnload);
 
       cleanupTimerRef.current = setTimeout(() => {
-        // 의도된 이탈(결제 완료 등)이 아닐 때만 토큰을 회수
+        // 仅在流程尚未结束就离开页面时清除令牌（支付完成等情况除外）
         if (!isProcessDoneRef.current) {
           clearCheckoutTokens();
         }
@@ -103,7 +103,7 @@ export const PaymentPage = () => {
     }
   }, [updateBalance]);
 
-  // 백엔드 점유 만료 시간(expiredAt) 기반 타이머 작동
+  // 基于后端锁座过期时间 (expiredAt) 运行倒计时器
   useEffect(() => {
     if (!expiredAt || isProcessDoneRef.current) return;
 
@@ -111,7 +111,7 @@ export const PaymentPage = () => {
 
     const targetTime = new Date(expiredAt).getTime();
 
-    // 1초마다 남은 시간 계산
+    // 每秒计算一次剩余时间
     const updateTimer = () => {
       const now = Date.now();
       const diff = targetTime - now;
@@ -134,7 +134,7 @@ export const PaymentPage = () => {
         clearInterval(timerId);
         toast.error("결제 시간이 만료되어 예매가 취소되었습니다.");
 
-        isProcessDoneRef.current = true; // 타이머 만료도 의도된 이탈로 간주
+        isProcessDoneRef.current = true; // 计时器过期也视为主动离开
         clearCheckoutTokens();
         navigate("/", { replace: true });
       }
@@ -143,7 +143,7 @@ export const PaymentPage = () => {
     return () => clearInterval(timerId);
   }, [expiredAt, fetchBalance, navigate, clearCheckoutTokens]);
 
-  // 최종 결제 확정 핸들러
+  // 最终支付确认处理函数
   const handlePayment = async () => {
     if (!groupId || !concertId) return;
 
@@ -182,7 +182,7 @@ export const PaymentPage = () => {
     }
   };
 
-  // 커스텀 이탈 모달 액션
+  // 自定义离开确认弹窗操作
   const handleConfirmExit = () => {
     isProcessDoneRef.current = true;
     clearCheckoutTokens();
@@ -251,7 +251,7 @@ export const PaymentPage = () => {
         </div>
       </div>
 
-      {/* 결제 확인 모달 */}
+      {/* 支付确认弹窗 */}
       {showConfirmModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
           <div className="bg-white rounded-2xl p-8 max-w-sm w-full shadow-xl">
@@ -271,7 +271,7 @@ export const PaymentPage = () => {
         </div>
       )}
 
-      {/* 이탈 방지 모달 */}
+      {/* 防离开确认弹窗 */}
       {showExitModal && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 backdrop-blur-sm">
           <div className="bg-white rounded-2xl p-8 max-w-sm w-full shadow-2xl">

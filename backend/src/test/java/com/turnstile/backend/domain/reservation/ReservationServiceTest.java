@@ -65,7 +65,7 @@ class ReservationServiceTest {
     }
 
     @Test
-    @DisplayName("이미 결제 대기(PENDING) 중인 예약이 있는 유저가 예약 시도 시 ALREADY_HAS_PENDING_RESERVATION 예외가 발생해야 한다")
+    @DisplayName("已有待支付(PENDING)预约的用户再次尝试预约时，应抛出 ALREADY_HAS_PENDING_RESERVATION 异常")
     void should_throw_exception_when_user_already_has_pending_reservation() {
         Long userId = 1L;
         ReservationRequest request = new ReservationRequest(100L, List.of(10L));
@@ -77,7 +77,7 @@ class ReservationServiceTest {
     }
 
     @Test
-    @DisplayName("대기열을 통과하지 않은(인가되지 않은) 유저가 예약 시도 시 QUEUE_NOT_ACTIVE 예외가 발생해야 한다")
+    @DisplayName("未通过队列（未鉴权）的用户尝试预约时，应抛出 QUEUE_NOT_ACTIVE 异常")
     void should_throw_exception_when_user_is_not_active_in_queue() {
         Long userId = 1L;
         Long concertId = 100L;
@@ -91,7 +91,7 @@ class ReservationServiceTest {
     }
 
     @Test
-    @DisplayName("1인당 예매 가능 좌석 수(4개)를 초과하여 요청 시 INVALID_INPUT_VALUE 예외가 발생해야 한다")
+    @DisplayName("请求超过每人可购座位数上限（4 个）时，应抛出 INVALID_INPUT_VALUE 异常")
     void should_throw_exception_when_exceeding_max_seat_limit() {
         Long userId = 1L;
         Long concertId = 100L;
@@ -105,7 +105,7 @@ class ReservationServiceTest {
     }
 
     @Test
-    @DisplayName("요청 좌석 리스트가 비어있을 경우 INVALID_INPUT_VALUE 예외가 발생해야 한다")
+    @DisplayName("请求座位列表为空时，应抛出 INVALID_INPUT_VALUE 异常")
     void should_throw_exception_when_seat_ids_are_empty() {
         Long userId = 1L;
         Long concertId = 100L;
@@ -120,7 +120,7 @@ class ReservationServiceTest {
     }
 
     @Test
-    @DisplayName("요청 좌석 리스트가 null일 경우 INVALID_INPUT_VALUE 예외가 발생해야 한다")
+    @DisplayName("请求座位列表为 null 时，应抛出 INVALID_INPUT_VALUE 异常")
     void should_throw_exception_when_seat_ids_are_null() {
         Long userId = 1L;
         Long concertId = 100L;
@@ -135,7 +135,7 @@ class ReservationServiceTest {
     }
 
     @Test
-    @DisplayName("요청한 좌석 ID 목록 중 존재하지 않는 좌석이 포함되어 있으면 INVALID_INPUT_VALUE 예외가 발생해야 한다")
+    @DisplayName("请求的座位 ID 列表中包含不存在的座位时，应抛出 INVALID_INPUT_VALUE 异常")
     void should_throw_exception_when_requesting_non_existent_seat() {
         Long userId = 1L;
         Long concertId = 100L;
@@ -151,7 +151,7 @@ class ReservationServiceTest {
     }
 
     @Test
-    @DisplayName("요청한 좌석들이 서로 다른 회차(Schedule)에 속해 있을 경우 예매가 거부되어야 한다")
+    @DisplayName("请求的座位分属不同场次(Schedule)时，应拒绝购票")
     void should_throw_exception_when_seats_belong_to_different_schedules() {
         Long userId = 1L;
         Long concertId = 100L;
@@ -168,7 +168,7 @@ class ReservationServiceTest {
     }
 
     @Test
-    @DisplayName("요청한 콘서트 ID와 실제 좌석이 속한 콘서트 ID가 일치하지 않으면 예매가 거부되어야 한다")
+    @DisplayName("请求的演唱会 ID 与座位实际所属的演唱会 ID 不一致时，应拒绝购票")
     void should_throw_exception_when_concert_id_mismatches() {
         Long userId = 1L;
         Long requestedConcertId = 100L;

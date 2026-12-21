@@ -4,7 +4,7 @@ import lombok.Builder;
 import lombok.Getter;
 
 /**
- * 예외 발생 시 클라이언트에게 반환할 공통 에러 응답 구조를 정의하는 데이터 객체입니다.
+ * 定义发生异常时返回给客户端的统一错误响应结构的数据对象。
  */
 @Getter
 @Builder
@@ -14,9 +14,9 @@ public class ErrorResponse {
     private final String message;
 
     /**
-     * 에러 코드를 바탕으로 응답 객체를 생성합니다.
-     * @param errorCode 사전 정의된 에러 코드 객체
-     * @return 생성된 에러 응답 객체
+     * 根据错误码创建响应对象。
+     * @param errorCode 预定义的错误码对象
+     * @return 创建的错误响应对象
      */
     public static ErrorResponse of(ErrorCode errorCode) {
         return ErrorResponse.builder()

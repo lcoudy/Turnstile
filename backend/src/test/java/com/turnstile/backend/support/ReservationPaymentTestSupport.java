@@ -24,19 +24,19 @@ import com.turnstile.backend.support.DatabaseIntegrationTest;
 import com.turnstile.backend.support.ConcurrentTestSupport;
 
 /**
- * 예약 및 결제 통합 테스트의 공통 모킹 설정과 동시성 경합·롤백 검증 헬퍼를 제공하는 추상 기반 클래스입니다.
+ * 为预约及支付集成测试提供公共 Mock 配置与并发竞态、回滚验证辅助方法的抽象基类。
  */
 @SpringBootTest(properties = {
         "reservation.policy.hold-time-seconds=120",
         "reservation.policy.payment-ttl-seconds=120"
 })
 public abstract class ReservationPaymentTestSupport extends DatabaseIntegrationTest {
-    // DB 정합성 및 HTTP 검증에 집중하고 후처리 장애를 명시적으로 주입하기 위한 모킹 빈
+    // 用于聚焦 DB 一致性与 HTTP 验证并显式注入后处理故障的 Mock Bean
     @MockitoBean protected CacheEvictor cacheEvictor;
     @MockitoBean private QueueRedisRepository queueOverride;
 
     /**
-     * 모든 테스트 요청이 대기열 활성 상태(ACTIVE)를 통과하도록 기본 모킹을 설정합니다.
+     * 设置默认 Mock，使所有测试请求均通过队列活跃状态(ACTIVE)校验。
      */
     @BeforeEach
     void allowActiveUser() {
@@ -44,14 +44,14 @@ public abstract class ReservationPaymentTestSupport extends DatabaseIntegrationT
     }
 
     /**
-     * 현재 테스트 공연 기준의 결제 요청 DTO를 생성합니다.
+     * 基于当前测试演出创建支付请求 DTO。
      */
     protected PaymentRequest paymentRequest(String groupId, long amount) {
         return new PaymentRequest(groupId, amount, concert.getId());
     }
 
     /**
-     * 두 작업을 동시에 실행하여 각 작업의 반환값 또는 발생한 비즈니스 예외 코드를 수집합니다.
+     * 并发执行两个任务，收集各自的返回值或抛出的业务异常错误码。
      */
     protected List<Object> race(Callable<?> first, Callable<?> second) throws Exception {
         return ConcurrentTestSupport.run(2, index -> {
@@ -64,7 +64,7 @@ public abstract class ReservationPaymentTestSupport extends DatabaseIntegrationT
     }
 
     /**
-     * 결제 실패 시 예상 예외 발생과 함께 결제 내역·잔액·예약 및 좌석 상태가 모두 롤백되었는지 검증합니다.
+     * 验证支付失败时抛出预期异常，并且支付记录、余额、预约及座位状态均已回滚。
      */
     protected void assertPaymentRollback(
             ReservationResponse reserved,
@@ -91,7 +91,7 @@ public abstract class ReservationPaymentTestSupport extends DatabaseIntegrationT
     }
 
     /**
-     * 지정된 작업 유형에 대해 메트릭에 기록된 커밋 후 후처리 실패 횟수를 조회합니다.
+     * 查询指标中记录的指定操作类型的提交后处理失败次数。
      */
     protected double postCommitFailureCount(String operation) {
         Counter counter = meterRegistry

@@ -4,7 +4,7 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
 /**
- * 하이브리드 토큰 인가 아키텍처에서 사용하는 권한 레벨 및 타입을 정의합니다.
+ * 定义混合令牌鉴权架构中使用的权限级别与类型。
  */
 @Getter
 @RequiredArgsConstructor
@@ -16,8 +16,8 @@ public enum TokenType {
     private final int level;
 
     /**
-     * 현재 토큰의 레벨이 요청된 API의 요구 레벨을 충족하는지 검증합니다.
-     * PAYMENT 전용 API는 PAYMENT 토큰만 허용하며, 그 외 API는 요구 레벨 이상의 토큰을 허용합니다.
+     * 校验当前令牌的权限级别是否满足所请求 API 的级别要求。
+     * PAYMENT 专用 API 仅允许使用 PAYMENT 令牌，其余 API 允许达到或高于要求级别的令牌。
      */
     @SuppressWarnings("BooleanMethodIsAlwaysInverted")
     public boolean hasAccess(TokenType required) {

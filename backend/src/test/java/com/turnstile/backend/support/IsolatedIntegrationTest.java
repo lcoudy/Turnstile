@@ -21,7 +21,7 @@ import java.util.Arrays;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Testcontainers 기반의 격리된 MySQL 및 Redis 인프라 환경을 제공하는 통합 테스트 추상 클래스입니다.
+ * 提供基于 Testcontainers 的隔离 MySQL 与 Redis 基础设施环境的集成测试抽象类。
  */
 @ActiveProfiles("test")
 @Tag("integration")
@@ -50,7 +50,7 @@ public abstract class IsolatedIntegrationTest {
                     .withStartupTimeout(Duration.ofSeconds(60));
 
     static {
-        // 통합 테스트 실행 전 격리된 MySQL 및 Redis 컨테이너 기동
+        // 在集成测试执行前启动隔离的 MySQL 与 Redis 容器
         MYSQL.start();
         REDIS.start();
 
@@ -71,7 +71,7 @@ public abstract class IsolatedIntegrationTest {
 
     @DynamicPropertySource
     static void configureInfrastructure(DynamicPropertyRegistry registry) {
-        // 동적으로 할당된 컨테이너 접속 정보를 Spring 프로퍼티에 주입
+        // 将动态分配的容器连接信息注入 Spring 属性
         registry.add("spring.datasource.url", MYSQL::getJdbcUrl);
         registry.add("spring.datasource.username", MYSQL::getUsername);
         registry.add("spring.datasource.password", MYSQL::getPassword);
@@ -82,7 +82,7 @@ public abstract class IsolatedIntegrationTest {
 
     @BeforeEach
     void verifyIsolation() {
-        // 활성 프로필 격리 여부 및 더미 데이터 초기화 빈 미등록 상태 검증
+        // 验证激活配置隔离状态及虚拟数据初始化 Bean 未注册状态
         assertThat(Arrays.asList(environment.getActiveProfiles())).contains("test").doesNotContain("local", "perf", "prod");
 
         assertThat(environment.getProperty("spring.datasource.url")).isEqualTo(MYSQL.getJdbcUrl());

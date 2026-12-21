@@ -13,8 +13,8 @@ public class CacheEvictor {
     private final RedisTemplate<String, String> redisTemplate;
 
     /**
-     * 특정 스케줄의 좌석표 캐시를 즉시 삭제합니다.
-     * Reservation(HOLD), Payment(SOLD), Scheduler(RELEASE) 시점에 호출됩니다.
+     * 立即删除指定场次的座位图缓存。
+     * 在 Reservation (HOLD)、Payment (SOLD)、Scheduler (RELEASE) 时机调用。
      */
     public void evictSeatCache(Long scheduleId) {
         String key = SeatCacheKeys.seats(scheduleId);

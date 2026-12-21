@@ -21,7 +21,7 @@ import java.time.ZoneId;
 import java.util.Date;
 
 /**
- * 콘서트 대기열 진입 및 상태 폴링 비즈니스 로직을 처리하는 서비스입니다.
+ * 处理演唱会进入队列及状态轮询业务逻辑的服务。
  */
 @Slf4j
 @Service
@@ -34,10 +34,10 @@ public class QueueService {
     private final JwtProvider jwtProvider;
 
     /**
-     * 사용자를 대기열에 진입시킵니다. 예매 오픈 전이거나 콘서트가 없을 경우 예외를 발생시킵니다.
-     * @param userId 대기열에 진입할 사용자 식별자
-     * @param request 대기열 진입 요청 정보
-     * @return 대기열 상태 및 현재 순위
+     * 将用户加入等待队列。若尚未开放购票或演唱会不存在，则抛出异常。
+     * @param userId 进入队列的用户 ID
+     * @param request 进入队列请求信息
+     * @return 队列状态及当前队列位置
      */
     public QueueEntryResponse enterQueue(Long userId, QueueEntryRequest request) {
         String concertIdStr = String.valueOf(request.concertId());
@@ -46,7 +46,7 @@ public class QueueService {
         Concert concert = concertRepository.findById(request.concertId())
                 .orElseThrow(() -> new TurnstileException(ErrorCode.CONCERT_NOT_FOUND, "요청 콘서트 ID: " + request.concertId()));
 
-        // 서울 표준시(Asia/Seoul) 기준 예매 오픈 여부 및 잔여 회차 존재 여부 검증
+        // 以首尔标准时间 (Asia/Seoul) 为准，校验是否已开放购票及是否存在剩余场次
         LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Seoul"));
 
         if (now.isBefore(concert.getTicketingStartAt())) {
@@ -64,7 +64,7 @@ public class QueueService {
             return new QueueEntryResponse(request.concertId(), 0L, "ACTIVE");
         }
 
-        // 내 앞의 대기자 수 계산
+        // 计算前方排队人数
         Long rank = queueRedisRepository.getWaitingRank(concertIdStr, userIdStr);
         if (rank == null) {
             rank = 0L;
@@ -75,19 +75,19 @@ public class QueueService {
     }
 
     /**
-     * 사용자의 현재 대기 상태를 조회하거나, 입장 가능 시 접근 토큰을 발급합니다.
-     * @param concertId 콘서트 식별자
-     * @param userId 사용자 식별자
-     * @return 현재 순위 또는 발급된 토큰 정보
+     * 查询用户当前的排队状态，若已具备准入资格则签发访问令牌。
+     * @param concertId 演唱会 ID
+     * @param userId 用户 ID
+     * @return 当前队列位置或已签发的令牌信息
      */
     public QueueStatusResponse getQueueStatus(Long concertId, Long userId) {
         String concertIdStr = String.valueOf(concertId);
         String userIdStr = String.valueOf(userId);
 
-        // Redis에서 유저의 만료 시간(Score)을 직접 조회
+        // 直接从 Redis 查询用户的过期时间 (Score)
         Double expireTimestamp = queueRedisRepository.getActiveUserScore(concertIdStr, userIdStr);
 
-        // 진입 완료 상태 확인
+        // 校验是否处于已准入状态
         if (expireTimestamp != null) {
             Date expiryDate = Date.from(
                     Instant.ofEpochSecond(expireTimestamp.longValue())
@@ -98,7 +98,7 @@ public class QueueService {
             return new QueueStatusResponse(concertId, 0L, "ACTIVE", accessToken);
         }
 
-        // 대기열 상태 확인
+        // 校验等待队列状态
         Long rank = queueRedisRepository.getWaitingRank(concertIdStr, userIdStr);
         if (rank != null) {
             log.debug("[Queue] Get Status | Polling - Waiting (userId: {}, concertId: {}, rank: {})", userId, concertId, rank);

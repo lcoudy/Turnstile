@@ -31,7 +31,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 
 /**
- * 대기열 서비스의 비즈니스 예외 처리 및 토큰 발급 로직을 검증하는 단위 테스트입니다.
+ * 验证队列服务业务异常处理及令牌签发逻辑的单元测试。
  */
 @ExtendWith(MockitoExtension.class)
 class QueueServiceTest {
@@ -44,9 +44,9 @@ class QueueServiceTest {
     @Mock private JwtProvider jwtProvider;
 
     @Test
-    @DisplayName("예매 오픈 시간 전에 대기열 진입 시도 시 TICKETING_NOT_OPEN 예외가 발생해야 한다")
+    @DisplayName("在开票时间前尝试进入队列时应抛出 TICKETING_NOT_OPEN 异常")
     void should_throw_exception_when_enter_queue_before_open_time() {
-        // given: 내일 오픈하는 콘서트 세팅
+        // given: 设置明天开票的演唱会
         QueueEntryRequest request = new QueueEntryRequest(1L);
         Concert futureConcert = Concert.builder()
                 .title("미래 콘서트")
@@ -55,16 +55,16 @@ class QueueServiceTest {
 
         given(concertRepository.findById(1L)).willReturn(Optional.of(futureConcert));
 
-        // when & then: TurnstileException 발생 및 에러 코드 검증
+        // when & then: 验证抛出 TurnstileException 及对应错误码
         TurnstileException exception = assertThrows(TurnstileException.class,
                 () -> queueService.enterQueue(100L, request));
         assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.TICKETING_NOT_OPEN);
     }
 
     @Test
-    @DisplayName("ACTIVE 상태인 유저가 폴링 시, 고정된 만료 시간(Score) 기반의 토큰을 항상 동일하게 반환해야 한다")
+    @DisplayName("ACTIVE 状态用户轮询时，应始终返回基于固定过期时间 (Score) 的同一令牌")
     void should_return_consistent_token_when_user_is_active() {
-        // given: 활성 유저의 고정된 타임스탬프(Score)와 기대 토큰 세팅
+        // given: 设置活跃用户的固定时间戳 (Score) 及预期令牌
         Long concertId = 100L;
         Long userId = 1L;
         Double fixedScore = (double) (Instant.now().getEpochSecond() + 120);
@@ -74,41 +74,41 @@ class QueueServiceTest {
         given(queueRedisRepository.getActiveUserScore(String.valueOf(concertId), String.valueOf(userId))).willReturn(fixedScore);
         given(jwtProvider.generateToken(userId, TokenType.QUEUE, expectedDate)).willReturn(expectedToken);
 
-        // when: 두 번 연속 폴링 상태 조회
+        // when: 连续两次轮询查询状态
         QueueStatusResponse response1 = queueService.getQueueStatus(concertId, userId);
         QueueStatusResponse response2 = queueService.getQueueStatus(concertId, userId);
 
-        // then: 동일한 토큰이 발급되며 상태가 ACTIVE인지 검증
+        // then: 验证签发相同令牌且状态为 ACTIVE
         assertThat(response1.status()).isEqualTo("ACTIVE");
         assertThat(response1.accessToken()).isEqualTo(expectedToken);
         assertThat(response2.accessToken()).isEqualTo(expectedToken);
     }
 
     @Test
-    @DisplayName("이미 ACTIVE 상태인 유저가 대기열 진입 API를 다시 호출하면 기존 상태 그대로 순번 0을 반환해야 한다")
+    @DisplayName("已处于 ACTIVE 状态的用户再次调用进入队列 API 时，应保持原状态并返回队列位置 0")
     void should_return_active_status_and_rank_0_when_already_active_user_enters() {
-        // given: 이미 예매가 오픈된 콘서트 세팅
+        // given: 设置已开票的演唱会
         Long userId = 1L;
         Long concertId = 100L;
         QueueEntryRequest request = new QueueEntryRequest(concertId);
 
         Concert openedConcert = Concert.builder()
                 .title("오픈된 콘서트")
-                .ticketingStartAt(LocalDateTime.now().minusMinutes(10)) // 오픈 시간 통과
+                .ticketingStartAt(LocalDateTime.now().minusMinutes(10)) // 已过开票时间
                 .build();
 
         given(concertRepository.findById(concertId)).willReturn(Optional.of(openedConcert));
 
         given(concertScheduleRepository.existsByConcertIdAndConcertDateAfter(eq(concertId), any(LocalDateTime.class))).willReturn(true);
 
-        // Lua 스크립트가 이미 ACTIVE 큐에 존재하는 유저임을 감지하고 -1을 반환
+        // Lua 脚本检测到用户已存在于 ACTIVE 队列中并返回 -1
         given(queueRedisRepository.enterQueue(String.valueOf(concertId), String.valueOf(userId)))
                 .willReturn(-1L);
 
-        // when: 대기열 진입 재시도
+        // when: 重试进入队列
         QueueEntryResponse response = queueService.enterQueue(userId, request);
 
-        // then: 대기열 맨 뒤로 밀리지 않고, 즉시 예매 페이지로 넘어가도록 ACTIVE와 0번 반환
+        // then: 不排至队列末尾，返回 ACTIVE 及队列位置 0 以便立即进入购票页
         assertThat(response.concertId()).isEqualTo(concertId);
         assertThat(response.status()).isEqualTo("ACTIVE");
         assertThat(response.rank()).isEqualTo(0L);

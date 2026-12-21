@@ -14,7 +14,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.servlet.HandlerInterceptor;
 
 /**
- * 모든 보호된 API 요청을 가로채어 토큰의 유효성과 3-Tier 권한(IDENTITY, QUEUE, PAYMENT)을 검증합니다.
+ * 拦截所有受保护的 API 请求，校验令牌有效性及三级权限（IDENTITY、QUEUE、PAYMENT）。
  */
 @Slf4j
 @Component
@@ -26,16 +26,16 @@ public class AuthInterceptor implements HandlerInterceptor {
     private static final String BEARER_PREFIX = "Bearer ";
 
     /**
-     * HTTP 요청을 가로채어 토큰 검증 및 URI 기반의 권한 인가를 수행합니다.
+     * 拦截 HTTP 请求并执行令牌校验及基于 URI 的权限鉴权。
      *
-     * @param request  HTTP 요청 객체
-     * @param response HTTP 응답 객체
-     * @param handler  실행될 핸들러
-     * @return 인가 성공 시 true, 실패 시 예외 발생
+     * @param request  HTTP 请求对象
+     * @param response HTTP 响应对象
+     * @param handler  待执行的处理器
+     * @return 鉴权成功时返回 true，失败时抛出异常
      */
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
-        // CORS Preflight 요청은 인가 처리를 통과시킴
+        // CORS 预检（Preflight）请求直接放行，跳过鉴权处理
         if ("OPTIONS".equalsIgnoreCase(request.getMethod())) {
             return true;
         }
@@ -64,9 +64,9 @@ public class AuthInterceptor implements HandlerInterceptor {
 
         String uri = request.getRequestURI();
 
-        // 엔드포인트(URI) 성격에 따른 3-Tier 인가 정책 적용 (Fail-Fast)
+        // 按端点（URI）性质应用三级鉴权策略（Fail-Fast）
         if (uri.startsWith("/api/v1/payments")) {
-            // LEVEL 3: 결제 도메인은 반드시 PAYMENT 토큰 및 유효한 예약 그룹 클레임이 포함된 경우만 허용
+            // LEVEL 3：支付领域仅允许携带 PAYMENT 令牌且包含有效预约组声明的请求
             if (!tokenType.hasAccess(TokenType.PAYMENT)) {
                 log.warn("[Auth] Verify Access | Fail - Access Denied for Payment API (userId: {}, type: {})", userId, tokenType.name());
                 throw new TurnstileException(
@@ -87,19 +87,19 @@ public class AuthInterceptor implements HandlerInterceptor {
 
             request.setAttribute("paymentGroupId", paymentGroupId);
         } else if (uri.equals("/api/v1/reservations/my")) {
-            // LEVEL 1: 내 예매 내역 조회는 대기열 통과 없이 IDENTITY 이상으로 허용
+            // LEVEL 1：查询我的购票记录无需通过队列，允许 IDENTITY 及以上令牌
             if (!tokenType.hasAccess(TokenType.IDENTITY)) {
                 log.warn("[Auth] Verify Access | Fail - Access Denied for My Reservations API (userId: {}, type: {})", userId, tokenType.name());
                 throw new TurnstileException(ErrorCode.ACCESS_DENIED, "마이페이지 접근 권한이 부족합니다.");
             }
         } else if (uri.startsWith("/api/v1/reservations") || uri.startsWith("/api/v1/schedules")) {
-            // LEVEL 2: 좌석 조회 및 예약 도메인은 QUEUE 이상의 토큰 허용
+            // LEVEL 2：座位查询与预约领域允许 QUEUE 及以上令牌
             if (!tokenType.hasAccess(TokenType.QUEUE)) {
                 log.warn("[Auth] Verify Access | Fail - Access Denied for Queue/Reservation API (userId: {}, type: {})", userId, tokenType.name());
                 throw new TurnstileException(ErrorCode.ACCESS_DENIED, "대기열 통과 또는 예매 권한이 부족합니다.");
             }
         } else {
-            // LEVEL 1: 대기열 폴링 및 콘서트 조회 등 기본 도메인은 IDENTITY 이상의 토큰 허용
+            // LEVEL 1：队列轮询与演唱会查询等基础领域允许 IDENTITY 及以上令牌
             if (!tokenType.hasAccess(TokenType.IDENTITY)) {
                 log.warn("[Auth] Verify Access | Fail - Access Denied for Base API (userId: {}, type: {})", userId, tokenType.name());
                 throw new TurnstileException(ErrorCode.ACCESS_DENIED, "기본 접근 권한이 부족합니다.");
@@ -112,7 +112,7 @@ public class AuthInterceptor implements HandlerInterceptor {
     }
 
     /**
-     * HTTP Request 헤더에서 Bearer 형식의 토큰을 안전하게 추출합니다.
+     * 从 HTTP 请求头中安全提取 Bearer 格式的令牌。
      */
     private String resolveToken(HttpServletRequest request) {
         String bearerToken = request.getHeader(AUTHORIZATION_HEADER);

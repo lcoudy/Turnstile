@@ -5,6 +5,6 @@ datasources:
     type: prometheus
     uid: prometheus
     access: proxy
-    url: http://prometheus:9090 # prometheus 컨테이너의 주소
+    url: http://prometheus:9090 # Prometheus 容器的地址
     isDefault: true
     editable: false

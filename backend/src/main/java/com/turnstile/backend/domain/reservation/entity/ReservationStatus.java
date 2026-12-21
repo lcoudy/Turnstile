@@ -1,7 +1,7 @@
 package com.turnstile.backend.domain.reservation.entity;
 
 public enum ReservationStatus {
-    PENDING,   // 예약 신청 (결제 이전)
-    PAID,      // 결제 완료 (예약 확정)
-    EXPIRED    // 취소
+    PENDING,   // 待支付（预约申请）
+    PAID,      // 已支付（预约确认）
+    EXPIRED    // 已过期/取消
 }

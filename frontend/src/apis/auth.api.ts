@@ -13,7 +13,7 @@ interface LoginResponse {
 }
 
 /**
- * 사용자 로그인 및 IDENTITY 토큰 발급
+ * 用户登录并签发 IDENTITY 令牌
  */
 export const login = async (data: LoginRequest): Promise<LoginResponse> => {
   const response = await apiClient.post("/auth/login", data);

@@ -24,8 +24,8 @@ export interface MyReservationResponse {
 }
 
 /**
- * 좌석 임시 점유 요청
- * @important 데드락 방지를 위해 호출부에서 seatIds 오름차순 정렬 필수
+ * 请求临时锁座
+ * @important 为防止死锁，调用方必须先对 seatIds 进行升序排序
  */
 export const reserveSeats = async (request: ReservationRequest): Promise<ReservationResponse> => {
   const response = await apiClient.post("/reservations", request);
@@ -33,7 +33,7 @@ export const reserveSeats = async (request: ReservationRequest): Promise<Reserva
 };
 
 /**
- * 내 예매 내역 목록 조회
+ * 查询我的购票记录列表
  */
 export const getMyReservations = async (): Promise<MyReservationResponse[]> => {
   const response = await apiClient.get("/reservations/my");

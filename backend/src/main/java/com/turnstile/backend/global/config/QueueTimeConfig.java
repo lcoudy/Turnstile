@@ -6,7 +6,7 @@ import org.springframework.context.annotation.Configuration;
 import java.time.Clock;
 
 /**
- * 대기열 만료 시각 계산 및 상태 판별에 사용할 기준 시계(Clock) 빈을 등록하는 설정 클래스입니다.
+ * 用于注册队列过期时间计算及状态判定基准时钟 (Clock) Bean 的配置类。
  */
 @Configuration
 public class QueueTimeConfig {

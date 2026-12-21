@@ -12,7 +12,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import java.util.List;
 
 /**
- * 웹 애플리케이션의 인터셉터, CORS, Argument Resolver 등 MVC 관련 전역 설정을 관리합니다.
+ * 管理 Web 应用的拦截器、CORS、Argument Resolver 等 MVC 相关全局配置。
  */
 @Configuration
 @RequiredArgsConstructor
@@ -34,7 +34,7 @@ public class WebConfig implements WebMvcConfigurer {
     }
 
     /**
-     * 커스텀 Argument Resolver를 등록하여 컨트롤러에서 파라미터를 동적으로 바인딩할 수 있게 합니다.
+     * 注册自定义 Argument Resolver，使控制器能够动态绑定参数。
      */
     @Override
     public void addArgumentResolvers(List<HandlerMethodArgumentResolver> resolvers) {
@@ -42,7 +42,7 @@ public class WebConfig implements WebMvcConfigurer {
     }
 
     /**
-     * 클라이언트(브라우저)의 Cross-Origin 통신 및 Preflight 요청을 허용하기 위한 CORS 정책을 설정합니다.
+     * 配置 CORS 策略以允许客户端（浏览器）的跨域通信及预检 (Preflight) 请求。
      */
     @Override
     public void addCorsMappings(CorsRegistry registry) {

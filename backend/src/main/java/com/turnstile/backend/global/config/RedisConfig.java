@@ -25,7 +25,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Redis 데이터 구조 및 캐시 만료 정책을 정의하는 설정 클래스입니다.
+ * 定义 Redis 数据结构及缓存过期策略的配置类。
  */
 @EnableCaching
 @Configuration
@@ -36,7 +36,7 @@ public class RedisConfig {
         RedisTemplate<String, String> template = new RedisTemplate<>();
         template.setConnectionFactory(connectionFactory);
 
-        // Redis CLI 데이터 확인 및 문자열 연산을 위해 String 직렬화 통일
+        // 为便于 Redis CLI 查看数据及执行字符串操作，统一采用 String 序列化
         StringRedisSerializer serializer = new StringRedisSerializer();
         template.setKeySerializer(serializer);
         template.setValueSerializer(serializer);
@@ -47,7 +47,7 @@ public class RedisConfig {
     }
 
     /**
-     * 대기열 진입 및 상태 확인을 위한 Redis 스크립트 빈을 등록합니다.
+     * 注册用于进入队列及状态校验的 Redis 脚本 Bean。
      */
     @Bean
     public RedisScript<Long> enterQueueScript() {
@@ -62,7 +62,7 @@ public class RedisConfig {
 
     @Bean
     public RedisCacheManager cacheManager(RedisConnectionFactory connectionFactory) {
-        // 직렬화 규칙 설정
+        // 配置序列化规则
         ObjectMapper objectMapper = new ObjectMapper();
         objectMapper.registerModule(new JavaTimeModule());
         objectMapper.registerModule(new com.fasterxml.jackson.datatype.jdk8.Jdk8Module());
@@ -82,20 +82,20 @@ public class RedisConfig {
 
         GenericJackson2JsonRedisSerializer jsonSerializer = new GenericJackson2JsonRedisSerializer(objectMapper);
 
-        // Redis 캐시 기본 정책 설정
+        // 配置 Redis 缓存默认策略
         RedisCacheConfiguration defaultConfig = RedisCacheConfiguration.defaultCacheConfig()
                 .disableCachingNullValues()
                 .serializeKeysWith(RedisSerializationContext.SerializationPair.fromSerializer(new StringRedisSerializer()))
                 .serializeValuesWith(RedisSerializationContext.SerializationPair.fromSerializer(jsonSerializer))
-                .computePrefixWith(cacheName -> cacheName + ":"); // CacheEvictor에서 관리하는 키 패턴과 일치하도록 구분자 설정
+                .computePrefixWith(cacheName -> cacheName + ":"); // 设置分隔符以与 CacheEvictor 管理的键模式保持一致
 
-        // 캐시별 TTL 전략 설정
+        // 按缓存配置 TTL 策略
         Map<String, RedisCacheConfiguration> cacheConfigurations = new HashMap<>();
         cacheConfigurations.put("concert:info", defaultConfig.entryTtl(Duration.ofHours(1)));
         cacheConfigurations.put("concert:schedules", defaultConfig.entryTtl(Duration.ofHours(1)));
         cacheConfigurations.put("concert:schedule", defaultConfig.entryTtl(Duration.ofMinutes(1)));
 
-        // 위의 설정을 합쳐 Redis 캐시 시스템 완성
+        // 合并上述配置构建 Redis 缓存管理器
         return RedisCacheManager.builder(connectionFactory)
                 .cacheDefaults(defaultConfig)
                 .withInitialCacheConfigurations(cacheConfigurations)

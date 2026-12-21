@@ -1,7 +1,7 @@
 package com.turnstile.backend.domain.auth.dto;
 
 /**
- * 로그인 성공 시 반환되는 사용자 식별 정보 및 IDENTITY 접근 토큰입니다.
+ * 登录成功时返回的用户标识信息及 IDENTITY 访问令牌。
  */
 public record LoginResponse(
         Long userId,

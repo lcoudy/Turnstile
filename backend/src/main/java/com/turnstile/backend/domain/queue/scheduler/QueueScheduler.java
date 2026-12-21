@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * 대기열의 입장 처리 및 만료된 유저 정리를 주기적으로 수행하는 스케줄러입니다.
+ * 定期执行队列准入处理及过期用户清理的定时调度器。
  */
 @Slf4j
 @Component
@@ -32,9 +32,9 @@ public class QueueScheduler {
     private final Clock clock;
 
     /**
-     * 주기적으로 대기열을 순회하며 빈자리가 있을 경우 대기자를 활성 상태로 전이시킵니다.
+     * 定期遍历队列，若有空余名额则将排队用户转为活跃状态。
      */
-    @Scheduled(fixedDelay = 1000) // 1초마다 실행
+    @Scheduled(fixedDelay = 1000) // 每 1 秒执行一次
     public void scheduleAdmission() {
         Set<String> activeConcerts = queueRedisRepository.getActiveConcerts();
         if (activeConcerts == null || activeConcerts.isEmpty()) {
@@ -58,7 +58,7 @@ public class QueueScheduler {
             if (enteredUsers != null && !enteredUsers.isEmpty()) {
                 log.info("[Queue] Scheduler Transition | Success (concertId: {}, enteredCount: {})", concertIdStr, enteredUsers.size());
 
-                // 모니터링: 큐를 통과한 유저 수를 카운트 (누적 증가 값)
+                // 监控：统计通过队列的用户数（累计递增）
                 meterRegistry.counter("turnstile.queue.transition.count", "concertId", concertIdStr)
                         .increment(enteredUsers.size());
             }
@@ -66,9 +66,9 @@ public class QueueScheduler {
     }
 
     /**
-     * 주기적으로 활성 상태 유저 중 점유 시간이 만료된 유저를 정리합니다.
+     * 定期清理活跃状态中已超过有效时间的用户。
      */
-    @Scheduled(fixedDelay = 10000) // 이전 정리 작업이 완전히 끝난 후 10초 대기
+    @Scheduled(fixedDelay = 10000) // 上一次清理任务完全结束后等待 10 秒
     public void scheduleCleanup() {
         Set<String> activeConcerts = queueRedisRepository.getActiveConcerts();
         if (activeConcerts == null || activeConcerts.isEmpty()) {
@@ -78,7 +78,7 @@ public class QueueScheduler {
         long now = clock.instant().getEpochSecond();
 
         for (String concertIdStr : activeConcerts) {
-            // 10초마다 만료된 진입 완료 유저 데이터 일괄 삭제
+            // 每 10 秒批量删除已过期的活跃用户数据
             queueRedisRepository.removeExpiredActiveUsers(concertIdStr, now);
             log.debug("[Queue] Scheduler Cleanup | Executed (concertId: {})", concertIdStr);
         }

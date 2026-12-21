@@ -8,4 +8,4 @@ providers:
     disableDeletion: false
     updateIntervalSeconds: 10
     options:
-      path: /var/lib/grafana/dashboards # Grafana 컨테이너 내부의 대시보드 보관함 경로
+      path: /var/lib/grafana/dashboards # Grafana 容器内部存放仪表盘的路径

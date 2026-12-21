@@ -4,7 +4,7 @@ import { getMyBalance, chargeBalance } from "../apis/user.api";
 import { getMyReservations, type MyReservationResponse } from "../apis/reservation.api";
 import toast from "react-hot-toast";
 
-// 그룹화된 예매 내역의 타입을 정의
+// 定义分组后的购票记录类型
 interface GroupedReservation {
   groupId: string;
   concertTitle: string;
@@ -16,18 +16,18 @@ interface GroupedReservation {
 }
 
 /**
- * 사용자의 기본 정보, 실시간 잔액 동기화 및 예약(예매) 내역을 관리하는 마이페이지 컴포넌트입니다.
+ * 管理用户基本信息、实时余额同步及预约（购票）记录的个人中心组件。
  */
 export const MyPage = () => {
   const { userInfo, updateBalance } = useAuthStore();
 
-  // 상태 관리: 잔액 충전 입력값 및 예매 내역
+  // 状态管理：余额充值输入值及购票记录
   const [chargeAmount, setChargeAmount] = useState<number | "">("");
   const [isLoading, setIsLoading] = useState(false);
   const [reservations, setReservations] = useState<MyReservationResponse[]>([]);
   const [isReservationsLoading, setIsReservationsLoading] = useState(true);
 
-  // 컴포넌트 마운트 시 최신 잔액 및 예약 내역 Fetching
+  // 组件挂载时拉取最新余额与预约记录
   useEffect(() => {
     const fetchBalance = async () => {
       try {
@@ -53,7 +53,7 @@ export const MyPage = () => {
     fetchReservations();
   }, [updateBalance]);
 
-  // 잔액 충전 폼 제출 핸들러
+  // 余额充值表单提交处理函数
   const handleCharge = async (e: FormEvent) => {
     e.preventDefault();
     if (!userInfo) {
@@ -69,7 +69,7 @@ export const MyPage = () => {
       setIsLoading(true);
             const res = await chargeBalance(Number(chargeAmount));
 
-      updateBalance(res.balance); // 스토어 잔액 업데이트
+      updateBalance(res.balance); // 更新 Store 中的余额
       toast.success(`${chargeAmount.toLocaleString()}원이 충전되었습니다.`);
       setChargeAmount("");
     } catch (error) {
@@ -80,12 +80,12 @@ export const MyPage = () => {
     }
   };
 
-  // 프론트엔드 단에서 EXPIRED 필터링 및 groupId 기준 데이터 그룹화
+  // 在前端过滤 EXPIRED 记录并按 groupId 对数据进行分组
   const groupedReservations = useMemo(() => {
-    // 결제된 데이터만 표기
+    // 仅展示已完成支付的数据
     const validReservations = reservations.filter((res) => res.status === "PAID");
 
-    // groupId를 Key로 사용하여 그룹화 및 금액 합산, 좌석 번호 수집
+    // 以 groupId 为 Key 进行分组，汇总金额并收集座位号
     const groups = validReservations.reduce(
       (acc, curr) => {
         if (!acc[curr.groupId]) {
@@ -116,7 +116,7 @@ export const MyPage = () => {
       <h1 className="text-2xl font-bold text-gray-800">마이페이지</h1>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        {/* 좌측: 내 정보 및 잔액 관리 영역 */}
+        {/* 左侧：个人信息与余额管理区域 */}
         <div className="flex flex-col gap-8">
           <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
             <div className="p-6 border-b border-gray-100">
@@ -141,7 +141,7 @@ export const MyPage = () => {
             </div>
           </div>
 
-          {/* 잔액 충전 폼 */}
+          {/* 余额充值表单 */}
           <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
             <h2 className="text-lg font-semibold text-gray-700 mb-4">잔액 충전 (테스트용)</h2>
             <form onSubmit={handleCharge} className="flex gap-4">
@@ -165,7 +165,7 @@ export const MyPage = () => {
           </div>
         </div>
 
-        {/* 우측: 내 예매 내역 영역 */}
+        {/* 右侧：我的购票记录区域 */}
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 flex flex-col h-full">
           <h2 className="text-lg font-semibold text-gray-700 mb-4">내 예매 내역</h2>
 

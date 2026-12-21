@@ -1,5 +1,5 @@
 global:
-  # 5초마다 Spring Boot에 접근해서 데이터를 긁어옴
+  # 每 5 秒访问 Spring Boot 抓取一次指标数据
   scrape_interval: 5s
 
 scrape_configs:

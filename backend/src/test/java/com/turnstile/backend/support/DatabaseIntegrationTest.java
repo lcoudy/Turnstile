@@ -40,12 +40,12 @@ import java.util.TimeZone;
 import java.util.UUID;
 
 /**
- * 실제 인프라 통합 테스트의 공통 초기 데이터 구성 및 격리 환경을 제공하는 추상 기반 클래스입니다.
+ * 为真实基础设施集成测试提供公共初始数据构建与隔离环境的抽象基类。
  */
 @SpringBootTest
 @AutoConfigureMockMvc
 public abstract class DatabaseIntegrationTest extends IsolatedIntegrationTest {
-    // JVM 전체의 기본 타임존을 한국 시간으로 고정
+    // 将整个 JVM 的默认时区固定为韩国时间
     @BeforeAll
     static void initTimeZone() {
         TimeZone.setDefault(TimeZone.getTimeZone("Asia/Seoul"));
@@ -69,7 +69,7 @@ public abstract class DatabaseIntegrationTest extends IsolatedIntegrationTest {
     @Autowired protected PlatformTransactionManager transactionManager;
     @Autowired protected ApplicationEventPublisher events;
 
-    // 백그라운드 스케줄러 자동 실행을 차단하고 테스트 코드에서 명시적으로 호출하도록 모킹
+    // 屏蔽后台定时调度器的自动执行，改为在测试代码中显式调用
     @MockitoBean protected QueueScheduler automaticQueueScheduler;
     @MockitoBean protected SeatHoldScheduler automaticSeatHoldScheduler;
     @MockitoBean protected ReservationCleanupScheduler automaticReservationCleanupScheduler;
@@ -81,18 +81,18 @@ public abstract class DatabaseIntegrationTest extends IsolatedIntegrationTest {
     protected List<Long> seatIds;
 
     /**
-     * 한국 표준시(Asia/Seoul) 기준의 현재 시각을 반환합니다.
+     * 返回韩国标准时间(Asia/Seoul)基准的当前时间。
      */
     protected static LocalDateTime now() {
         return LocalDateTime.now(ZoneId.of("Asia/Seoul"));
     }
 
     /**
-     * 각 테스트 실행 전 격리된 DB 테이블을 초기화하고 기본 사용자·공연·좌석 데이터를 생성합니다.
+     * 在每个测试执行前初始化隔离的数据库表，并创建基础用户、演出与座位数据。
      */
     @BeforeEach
     void prepareDatabase() {
-        // 격리된 테스트 전용 MySQL 인스턴스의 기존 데이터 일괄 삭제
+        // 批量删除隔离测试专用 MySQL 实例中的既有数据
         payments.deleteAllInBatch();
         reservations.deleteAllInBatch();
         seats.deleteAllInBatch();
@@ -121,12 +121,12 @@ public abstract class DatabaseIntegrationTest extends IsolatedIntegrationTest {
                     .build()).getId());
         }
 
-        // 스키마 재생성으로 ID가 재시작될 때 이전 테스트 클래스의 잔여 Redis 캐시 오염 방지
+        // 防止模式重建导致 ID 重新起始时，受上一个测试类残留 Redis 缓存污染
         clearOwnRedisKeys();
     }
 
     /**
-     * 지정된 초기 잔액을 가진 테스트용 사용자를 생성하여 저장합니다.
+     * 创建并保存具有指定初始余额的测试用用户。
      */
     protected User createUser(long balance) {
         return users.save(User.builder()
@@ -137,14 +137,14 @@ public abstract class DatabaseIntegrationTest extends IsolatedIntegrationTest {
     }
 
     /**
-     * 현재 테스트 공연에 종속된 대기열 Redis 키를 생성합니다.
+     * 生成从属于当前测试演出的队列 Redis 键。
      */
     protected String queueKey(String suffix) {
         return "queue:concert:" + concert.getId() + ":" + suffix;
     }
 
     /**
-     * 특정 사용자를 현재 공연의 활성 대기열(ACTIVE) 상태로 등록합니다.
+     * 将指定用户注册为当前演出的活跃队列(ACTIVE)状态。
      */
     protected void activate(User user) {
         redis.opsForZSet().add(queueKey("active"), String.valueOf(user.getId()), Instant.now().getEpochSecond() + 300);
@@ -152,7 +152,7 @@ public abstract class DatabaseIntegrationTest extends IsolatedIntegrationTest {
     }
 
     /**
-     * 사용자를 활성 대기열에 등록한 뒤 지정된 좌석들에 대한 임시 점유(예약)를 수행합니다.
+     * 将用户注册至活跃队列后，对指定座位执行临时锁座（预约）。
      */
     protected ReservationResponse reserve(User user, List<Long> selected) {
         activate(user);
@@ -160,7 +160,7 @@ public abstract class DatabaseIntegrationTest extends IsolatedIntegrationTest {
     }
 
     /**
-     * 각 테스트 종료 후 현재 테스트 공연과 연관된 Redis 대기열 및 캐시 키를 정리합니다.
+     * 每个测试结束后清理与当前测试演出关联的 Redis 队列及缓存键。
      */
     @AfterEach
     void clearOwnRedisKeys() {

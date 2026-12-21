@@ -19,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
- * JWT 토큰의 생성, 추출 및 유효성 검증 로직을 검증하는 단위 테스트입니다.
+ * 验证 JWT 令牌生成、解析与有效性校验逻辑的单元测试。
  */
 class JwtProviderUnitTest {
 
@@ -32,79 +32,79 @@ class JwtProviderUnitTest {
     }
 
     @Test
-    @DisplayName("사용자 식별자와 타입을 포함한 토큰 생성 및 추출에 성공한다")
+    @DisplayName("成功生成并提取包含用户标识符和类型的令牌")
     void generateAndExtractTokenSuccess() {
-        // given: 사용자 식별자와 만료 시점 설정
+        // given: 设置用户标识符和过期时间
         Long userId = 100L;
         Date expiryDate = new Date(System.currentTimeMillis() + 3600000);
 
-        // when: 토큰 생성 시 TokenType 명시
+        // when: 生成令牌时指定 TokenType
         String token = jwtProvider.generateToken(userId, TokenType.IDENTITY, expiryDate);
         Long extractedUserId = jwtProvider.extractUserId(token);
 
-        // then: 생성된 토큰이 존재해야 하며 추출된 ID가 일치해야 함
+        // then: 生成的令牌非空，且提取出的 ID 应一致
         assertThat(token).isNotBlank();
         assertThat(extractedUserId).isEqualTo(userId);
     }
 
     @Test
-    @DisplayName("만료된 토큰 검증 시 EXPIRED_TOKEN 예외가 발생한다")
+    @DisplayName("校验过期令牌时抛出 EXPIRED_TOKEN 异常")
     void validateTokenFailExpired() {
-        // given: 이미 만료된 시점으로 토큰을 생성함
+        // given: 使用已过期时间生成令牌
         Date expiredDate = new Date(System.currentTimeMillis() - 1000);
         String token = jwtProvider.generateToken(1L, TokenType.QUEUE, expiredDate);
 
-        // when & then: 검증 시 만료 예외 발생을 확인함
+        // when & then: 验证校验时抛出过期异常
         TurnstileException exception = assertThrows(TurnstileException.class,
                 () -> jwtProvider.validateToken(token));
         assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.EXPIRED_TOKEN);
     }
 
     @Test
-    @DisplayName("위조된 토큰 검증 시 INVALID_TOKEN 예외가 발생한다")
+    @DisplayName("校验伪造令牌时抛出 INVALID_TOKEN 异常")
     void validateTokenFailInvalid() {
-        // given: 잘못된 형식의 토큰 문자열이 주어짐
+        // given: 准备格式错误的令牌字符串
         String invalidToken = "invalid.token.string";
 
-        // when & then: 검증 시 유효하지 않음 예외 발생을 확인함
+        // when & then: 验证校验时抛出无效令牌异常
         TurnstileException exception = assertThrows(TurnstileException.class,
                 () -> jwtProvider.validateToken(invalidToken));
         assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.INVALID_TOKEN);
     }
 
     @Test
-    @DisplayName("정상적인 토큰에서 권한 타입을 성공적으로 추출한다")
+    @DisplayName("从正常令牌中成功提取权限类型")
     void extractTokenTypeSuccess() {
-        // given: PAYMENT 타입의 토큰을 생성함
+        // given: 生成 PAYMENT 类型令牌
         String token = jwtProvider.generateToken(1L, TokenType.PAYMENT);
 
-        // when: 토큰에서 권한 타입을 추출함
+        // when: 从令牌中提取权限类型
         TokenType extractedType = jwtProvider.extractTokenType(token);
 
-        // then: 추출된 타입이 PAYMENT와 일치해야 함
+        // then: 提取出的类型应与 PAYMENT 一致
         assertThat(extractedType).isEqualTo(TokenType.PAYMENT);
     }
 
     @Test
-    @DisplayName("토큰에 권한 타입이 누락된 경우 INVALID_TOKEN 예외가 발생한다")
+    @DisplayName("令牌缺少权限类型时抛出 INVALID_TOKEN 异常")
     void extractTokenTypeFailMissingType() {
-        // given: 권한 타입(type) 클레임이 누락된 임의의 토큰 생성
+        // given: 生成缺少权限类型 (type) Claim 的任意令牌
         String tokenWithoutType = Jwts.builder()
                 .subject("1")
                 .expiration(new Date(System.currentTimeMillis() + 3600000))
                 .signWith(Keys.hmacShaKeyFor(secretKey.getBytes(StandardCharsets.UTF_8)))
                 .compact();
 
-        // when & then: 타입 추출 시 예외 발생 및 에러 코드 확인
+        // when & then: 验证提取类型时抛出异常及对应错误码
         TurnstileException exception = assertThrows(TurnstileException.class,
                 () -> jwtProvider.extractTokenType(tokenWithoutType));
         assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.INVALID_TOKEN);
     }
 
     @Test
-    @DisplayName("알 수 없는 권한 타입이 조작되어 들어간 토큰 추출 시 INVALID_TOKEN 예외가 발생한다")
+    @DisplayName("提取被篡改为未知权限类型的令牌时抛出 INVALID_TOKEN 异常")
     void extractTokenTypeFailUnknownType() {
-        // given: 존재하지 않는 권한 타입(HACKER_ADMIN)이 포함된 위조 토큰 생성
+        // given: 生成包含不存在权限类型 (HACKER_ADMIN) 的伪造令牌
         String tokenWithUnknownType = Jwts.builder()
                 .subject("1")
                 .claim("type", "HACKER_ADMIN")
@@ -112,16 +112,16 @@ class JwtProviderUnitTest {
                 .signWith(Keys.hmacShaKeyFor(secretKey.getBytes(StandardCharsets.UTF_8)))
                 .compact();
 
-        // when & then: 타입 추출 시 예외 발생 및 에러 코드 확인
+        // when & then: 验证提取类型时抛出异常及对应错误码
         TurnstileException exception = assertThrows(TurnstileException.class,
                 () -> jwtProvider.extractTokenType(tokenWithUnknownType));
         assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.INVALID_TOKEN);
     }
 
     @Test
-    @DisplayName("누락되거나 부적절한 JWT 키는 생성 시 거부한다")
+    @DisplayName("缺失或不合法的 JWT 密钥在构造时应被拒绝")
     void rejectMissingOrInvalidSecrets() {
-        // when & then: null, 빈 값, 길이 미달 및 공백 포함 비밀키로 생성 시 예외 발생 확인
+        // when & then: 验证使用 null、空值、长度不足及含空白字符的密钥构造时抛出异常
         assertThrows(IllegalStateException.class, () -> new JwtProvider(null));
         assertThrows(IllegalStateException.class, () -> new JwtProvider(""));
         assertThrows(IllegalStateException.class, () -> new JwtProvider(" ".repeat(40)));
@@ -136,14 +136,14 @@ class JwtProviderUnitTest {
     }
 
     @Test
-    @DisplayName("다른 서명키로 발급한 토큰은 INVALID_TOKEN으로 거부한다")
+    @DisplayName("使用其他签名密钥签发的令牌应以 INVALID_TOKEN 拒绝")
     void rejectTokenSignedWithDifferentKey() {
-        // given: 다른 비밀키를 사용하는 JwtProvider로 토큰 생성
+        // given: 使用不同密钥的 JwtProvider 生成令牌
         JwtProvider otherProvider = new JwtProvider("different-test-key-for-signature-check-2026");
 
         String token = otherProvider.generateToken(1L, TokenType.IDENTITY);
 
-        // when & then: 기존 프로바이더로 검증 시 유효하지 않음 예외 발생 및 에러 코드 확인
+        // when & then: 验证使用原 Provider 校验时抛出无效令牌异常及错误码
         TurnstileException exception = assertThrows(
                 TurnstileException.class,
                 () -> jwtProvider.validateToken(token));
@@ -152,9 +152,9 @@ class JwtProviderUnitTest {
     }
 
     @Test
-    @DisplayName("서명 이후 payload가 변경된 토큰은 거부한다")
+    @DisplayName("签名后 payload 被篡改的令牌应被拒绝")
     void rejectTamperedPayload() {
-        // given: 정상 발급된 토큰의 payload 부분을 임의로 변조함
+        // given: 任意篡改正常签发令牌的 payload 部分
         String token = jwtProvider.generateToken(1L, TokenType.IDENTITY);
         String[] parts = token.split("\\.");
 
@@ -167,7 +167,7 @@ class JwtProviderUnitTest {
         String tamperedToken =
                 parts[0] + "." + changedPayload + "." + parts[2];
 
-        // when & then: 변조된 토큰 검증 시 예외 발생 및 에러 코드 확인
+        // when & then: 验证校验被篡改令牌时抛出异常及错误码
         TurnstileException exception = assertThrows(
                 TurnstileException.class,
                 () -> jwtProvider.validateToken(tamperedToken));
@@ -176,9 +176,9 @@ class JwtProviderUnitTest {
     }
 
     @Test
-    @DisplayName("jwt.secret 설정이 없으면 Spring 컨텍스트 초기화에 실패한다")
+    @DisplayName("未配置 jwt.secret 时 Spring 上下文初始化失败")
     void failContextWhenSecretIsMissing() {
-        // when & then: jwt.secret 프로퍼티 없이 컨텍스트 실행 시 초기화 실패 확인
+        // when & then: 验证缺少 jwt.secret 属性运行上下文时初始化失败
         new ApplicationContextRunner()
                 .withBean(
                         PropertySourcesPlaceholderConfigurer.class,
@@ -188,9 +188,9 @@ class JwtProviderUnitTest {
     }
 
     @Test
-    @DisplayName("정상 JWT 키 설정이면 Spring 컨텍스트 초기화에 성공한다")
+    @DisplayName("配置正常 JWT 密钥时 Spring 上下文初始化成功")
     void startContextWhenSecretIsConfigured() {
-        // when & then: 유효한 jwt.secret 프로퍼티 설정 시 빈 등록 및 컨텍스트 초기화 성공 확인
+        // when & then: 验证配置有效 jwt.secret 属性时 Bean 注册及上下文初始化成功
         new ApplicationContextRunner()
                 .withBean(
                         PropertySourcesPlaceholderConfigurer.class,

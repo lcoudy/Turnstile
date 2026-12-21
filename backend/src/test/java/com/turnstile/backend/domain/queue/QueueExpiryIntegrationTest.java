@@ -33,7 +33,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * 기준 시계(Clock) 기반의 대기열 활성 상태 만료 판정, 재진입 처리 및 스케줄러 정원 회수를 검증하는 통합 테스트입니다.
+ * 验证基于基准时钟 (Clock) 的队列活跃状态过期判定、重新入队处理及定时调度器容量回收的集成测试。
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -105,18 +105,18 @@ class QueueExpiryIntegrationTest extends IsolatedIntegrationTest {
 
     @ParameterizedTest
     @ValueSource(longs = {-1, 0, 120})
-    @DisplayName("활성 유저 만료 시각 경계값(과거, 정각, 미래)에 따라 유효 여부와 토큰 발급이 정확히 분기되어야 한다")
+    @DisplayName("过期时间早于、等于或晚于当前时刻时，应正确判断活跃状态并决定是否签发令牌")
     void should_validate_active_status_by_score_boundary(long offset) throws Exception {
-        // given: 기준 시각 대비 offset만큼 차이나는 만료 시각(Score)으로 활성 ZSet 등록
+        // given: 以相对基准时间偏移 offset 的过期时间 (Score) 注册至活跃 ZSet
         long expiry = now + offset;
         redis.opsForZSet().add(activeKey, "1", expiry);
 
-        // when: 활성 상태 판별 및 상태 조회 API 호출
+        // when: 判定活跃状态并调用状态查询 API
         assertThat(queue.isActiveUser(concertId, "1")).isEqualTo(offset > 0);
 
         var response = getStatus().andExpect(status().isOk());
 
-        // then: 미래 시점일 때만 ACTIVE 및 QUEUE 토큰 발급, 만료 시점 이하는 INVALID 반환 및 물리 키 유지 검증
+        // then: 仅当过期时间晚于当前时刻时才返回 ACTIVE 并签发 QUEUE 令牌，否则返回 INVALID 并保留 Redis 键
         if (offset > 0) {
             var result = response
                     .andExpect(jsonPath("$.status").value("ACTIVE"))
@@ -135,15 +135,15 @@ class QueueExpiryIntegrationTest extends IsolatedIntegrationTest {
                     .andExpect(jsonPath("$.status").value("INVALID"))
                     .andExpect(jsonPath("$.accessToken").doesNotHaveJsonPath());
 
-            // 논리적 만료 판정만 수행하고 물리 삭제하지 않음
+            // 仅执行逻辑过期判定，不进行物理删除
             assertThat(redis.opsForZSet().score(activeKey, "1")).isEqualTo((double) expiry);
         }
     }
 
     @Test
-    @DisplayName("활성열과 대기열 모두에 존재하지 않는 사용자는 INVALID 상태를 반환해야 한다")
+    @DisplayName("既不在活跃队列也不在等待队列的用户应返回 INVALID 状态")
     void should_return_invalid_when_member_is_absent() throws Exception {
-        // when & then: 미등록 사용자 상태 조회 시 200(INVALID) 응답 및 토큰 미발급 검증
+        // when & then: 验证查询未注册用户状态时返回 200 (INVALID) 响应且不签发令牌
         assertThat(queue.isActiveUser(concertId, "1")).isFalse();
 
         getStatus()
@@ -153,13 +153,13 @@ class QueueExpiryIntegrationTest extends IsolatedIntegrationTest {
     }
 
     @Test
-    @DisplayName("활성 상태가 만료된 사용자가 대기열에도 존재할 경우 WAITING 상태와 순위를 반환해야 한다")
+    @DisplayName("活跃状态已过期但仍存在于等待队列中的用户应返回 WAITING 状态与队列位置")
     void should_fall_back_to_waiting_when_active_is_expired() throws Exception {
-        // given: 만료된 활성 ZSet 멤버와 유효한 대기열 ZSet 멤버를 동시에 배치
+        // given: 同时写入已过期的活跃 ZSet 成员和有效的等待队列 ZSet 成员
         redis.opsForZSet().add(activeKey, "1", now - 1);
         redis.opsForZSet().add(waitingKey, "1", 7);
 
-        // when & then: 상태 조회 시 만료된 활성 상태를 무시하고 WAITING 상태 및 대기 순번(0) 반환 검증
+        // when & then: 验证查询状态时忽略过期活跃状态，返回 WAITING 状态及排队位置 (0)
         getStatus()
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("WAITING"))
@@ -169,15 +169,15 @@ class QueueExpiryIntegrationTest extends IsolatedIntegrationTest {
 
     @ParameterizedTest
     @ValueSource(longs = {-1, 0})
-    @DisplayName("활성 상태가 만료된 사용자가 대기열에 재진입하면 기존 만료 멤버를 제거하고 신규 대기 순번을 발급해야 한다")
+    @DisplayName("活跃状态已过期的用户重新进入队列时，应移除原有过期成员并分配新的排队号")
     void should_rejoin_waiting_queue_when_active_entry_is_expired(long offset) {
-        // given: 만료된 시각(과거 또는 현재 정각)의 활성 ZSet 멤버 등록
+        // given: 向活跃用户 ZSet 添加过期时间早于或等于当前时刻的成员
         redis.opsForZSet().add(activeKey, "1", now + offset);
 
-        // when: 대기열 진입 실행
+        // when: 执行进入队列
         Long ticket = queue.enterQueue(concertId, "1");
 
-        // then: 양수 대기 순번 발급, 기존 만료 활성 키 제거 및 스케줄러 추적 대상 등록 검증
+        // then: 验证分配的排队号为正数，过期成员已从活跃集合移除，演唱会已加入调度器跟踪集合
         assertThat(ticket).isPositive();
         assertThat(redis.opsForZSet().score(activeKey, "1")).isNull();
         assertThat(queue.getWaitingRank(concertId, "1")).isZero();
@@ -185,12 +185,12 @@ class QueueExpiryIntegrationTest extends IsolatedIntegrationTest {
     }
 
     @Test
-    @DisplayName("유효한 활성 상태를 유지 중인 사용자가 재진입하면 기존 만료 시각을 보존하고 -1을 반환해야 한다")
+    @DisplayName("保持有效活跃状态的用户重新入队时，应保留原过期时间并返回 -1")
     void should_retain_expiry_and_restore_tracking_for_live_active_entry() {
-        // given: 유효한 미래 만료 시각을 가진 활성 ZSet 멤버 등록
+        // given: 注册具有有效未来过期时间的活跃 ZSet 成员
         redis.opsForZSet().add(activeKey, "1", now + 120);
 
-        // when & then: 대기열 진입 시 -1 반환, 기존 만료 시각 유지 및 스케줄러 추적 대상 복원 검증
+        // when & then: 验证进入队列返回 -1、保留原过期时间并恢复定时调度器追踪对象
         assertThat(queue.enterQueue(concertId, "1")).isEqualTo(-1L);
         assertThat(redis.opsForZSet().score(activeKey, "1")).isEqualTo((double) (now + 120));
         assertThat(queue.getWaitingRank(concertId, "1")).isNull();
@@ -198,9 +198,9 @@ class QueueExpiryIntegrationTest extends IsolatedIntegrationTest {
     }
 
     @Test
-    @DisplayName("스케줄러 입장 처리 시 가용 정원 계산 전에 만료된 활성 유저를 먼저 제거하여 빈자리를 확보해야 한다")
+    @DisplayName("定时调度器处理准入时，应在计算可用名额前先移除已过期的活跃用户以释放空位")
     void should_remove_expired_users_before_counting_capacity_on_admission() {
-        // given: 최대 정원 2명 중 1명은 만료, 1명은 유효 상태로 설정하고 신규 대기자 1명 진입
+        // given: 设置最大容量 2 人中 1 人已过期、1 人有效，并让 1 名新排队用户入队
         redis.opsForZSet().add(activeKey, "expired", now);
         redis.opsForZSet().add(activeKey, "2", now + 120);
         redis.opsForValue().set(capacityKey, "2");
@@ -219,13 +219,13 @@ class QueueExpiryIntegrationTest extends IsolatedIntegrationTest {
             ReflectionTestUtils.setField(scheduler, "admissionBatchSize", 10L);
             ReflectionTestUtils.setField(scheduler, "expirationTime", 300L);
 
-            // when: 스케줄러 입장 전이 로직 실행
+            // when: 执行定时调度器准入流转逻辑
             scheduler.scheduleAdmission();
         } finally {
             metrics.close();
         }
 
-        // then: 만료 유저 제거, 기존 유효 유저 유지 및 신규 대기자의 활성열 승격 검증
+        // then: 验证移除过期用户、保留原有效用户及新排队用户晋升至活跃队列
         assertThat(redis.opsForZSet().score(activeKey, "expired")).isNull();
         assertThat(redis.opsForZSet().score(activeKey, "2")).isEqualTo((double) (now + 120));
         assertThat(redis.opsForZSet().score(activeKey, "3")).isEqualTo((double) (now + 300));
@@ -234,38 +234,38 @@ class QueueExpiryIntegrationTest extends IsolatedIntegrationTest {
     }
 
     @Test
-    @DisplayName("만료된 유저 정리 후 대기열과 활성열이 모두 비면 스케줄러 추적에서 제외되고 신규 진입 시 재활성화되어야 한다")
+    @DisplayName("清理过期用户后若等待队列与活跃队列均为空，应移出定时调度器追踪并在新用户入队时重新激活")
     void should_cleanup_tracking_and_reactivate_on_new_entry() {
-        // given: 만료된 활성 유저 1명만 존재하고 스케줄러 추적 셋에 콘서트가 등록된 상태
+        // given: 仅存在 1 名已过期活跃用户且演唱会已注册在定时调度器追踪集合中的状态
         redis.opsForZSet().add(activeKey, "expired", now);
         redis.opsForSet().add(TRACKING, concertId);
 
-        // when: 대기열 전이 실행 시 만료 유저 정리 후 빈 콘서트 자동 정리(Self-Cleanup) 수행
+        // when: 执行队列流转时，清理过期用户后对空演唱会执行自动清理 (Self-Cleanup)
         assertThat(queue.transitionQueue(concertId, 1, 1, now + 300)).isEmpty();
 
-        // then: 스케줄러 추적 셋에서 제거됨을 검증
+        // then: 验证已从定时调度器追踪集合中移除
         assertThat(redis.opsForSet().isMember(TRACKING, concertId)).isFalse();
 
-        // when: 신규 사용자 대기열 진입 후 재전이 실행
+        // when: 新用户进入队列后再次执行流转
         queue.enterQueue(concertId, "1");
 
-        // then: 스케줄러 추적 재활성화 및 신규 사용자 활성 상태 전이 검증
+        // then: 验证定时调度器追踪重新激活及新用户流转为活跃状态
         assertThat(redis.opsForSet().isMember(TRACKING, concertId)).isTrue();
         assertThat(queue.transitionQueue(concertId, 1, 1, now + 300)).containsExactly("1");
         assertThat(queue.isActiveUser(concertId, "1")).isTrue();
     }
 
     @Test
-    @DisplayName("만료 시각이 지난 QUEUE 토큰으로 보호된 API 요청 시 401 에러를 반환해야 한다")
+    @DisplayName("使用已过期的 QUEUE 令牌请求受保护 API 时应返回 401 错误")
     void should_return_401_when_queue_jwt_is_expired() throws Exception {
-        // given: 기준 시각보다 1초 이전에 만료된 QUEUE 토큰 생성
+        // given: 生成早于基准时间 1 秒过期的 QUEUE 令牌
         String token = jwtProvider.generateToken(
                 1L,
                 TokenType.QUEUE,
                 Date.from(Instant.ofEpochSecond(now - 1))
         );
 
-        // when & then: 만료된 QUEUE 토큰으로 좌석 조회 API 호출 시 401(A002) 응답 검증
+        // when & then: 验证使用过期 QUEUE 令牌调用座位查询 API 时返回 401 (A002) 响应
         mockMvc.perform(get("/api/v1/schedules/1/seats")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isUnauthorized())

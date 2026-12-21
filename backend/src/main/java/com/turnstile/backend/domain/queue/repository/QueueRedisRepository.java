@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Redis와 Lua 스크립트를 활용하여 대기열의 원자적 상태 변경 및 조회를 담당하는 리포지토리입니다.
+ * 利用 Redis 与 Lua 脚本负责队列状态原子变更与查询的仓储类。
  */
 @Repository
 @RequiredArgsConstructor
@@ -24,8 +24,8 @@ public class QueueRedisRepository {
     private static final String ACTIVE_CONCERTS_KEY = "queue:scheduler:active_concerts";
 
     /**
-     * Lua 스크립트를 실행하여 사용자를 대기열에 원자적으로 진입시키고 스케줄러 트리거를 활성화합니다.
-     * @return 대기 순번 (이미 활성 상태인 경우 -1 반환)
+     * 执行 Lua 脚本将用户原子性地加入等待队列，并激活定时调度器触发器。
+     * @return 排队号（若已处于活跃状态则返回 -1）
      */
     public Long enterQueue(String concertIdStr, String userIdStr) {
         String activeKey = "queue:concert:" + concertIdStr + ":active";
@@ -42,8 +42,8 @@ public class QueueRedisRepository {
     }
 
     /**
-     * 현재 기준 시계(Clock)의 시각을 기준으로 대기 중인 유저를 활성(입장) 상태로 전이합니다.
-     * @return 활성 상태로 전이된 사용자 ID 목록
+     * 以当前基准时钟 (Clock) 的时间为准，将等待中的用户转为活跃（准入）状态。
+     * @return 转为活跃状态的用户 ID 列表
      */
     public List<String> transitionQueue(
             String concertIdStr,
@@ -61,9 +61,9 @@ public class QueueRedisRepository {
     }
 
     /**
-     * 허용된 정원과 초당 유입 제한량(Batch Size)에 맞춰 만료된 활성 유저를 정리하고 대기 중인 유저를 활성(입장) 상태로 전이합니다.
-     * 빈 콘서트일 경우 Lua 스크립트 내부에서 자동으로 스케줄러 순회 대상에서 제외(Self-Cleanup)합니다.
-     * @return 활성 상태로 전이된 사용자 ID 목록
+     * 根据允许的最大容量及每秒准入限额 (Batch Size)，清理过期的活跃用户并将等待中的用户转为活跃（准入）状态。
+     * 若演唱会队列为空，则在 Lua 脚本内部自动将其移出调度器轮询目标 (Self-Cleanup)。
+     * @return 转为活跃状态的用户 ID 列表
      */
     public List<String> transitionQueue(
             String concertIdStr,
@@ -87,7 +87,7 @@ public class QueueRedisRepository {
     }
 
     /**
-     * 대기열에 있는 특정 사용자의 현재 순위를 조회합니다.
+     * 查询队列中指定用户的当前排队位置。
      */
     public Long getWaitingRank(String concertIdStr, String userIdStr) {
         String waitingKey = "queue:concert:" + concertIdStr + ":waiting";
@@ -95,21 +95,21 @@ public class QueueRedisRepository {
     }
 
     /**
-     * 특정 사용자가 현재 만료되지 않은 유효한 활성(입장 완료) 상태인지 확인합니다.
+     * 确认指定用户当前是否处于未过期的有效活跃（已准入）状态。
      */
     public boolean isActiveUser(String concertIdStr, String userIdStr) {
         return getActiveUserScore(concertIdStr, userIdStr) != null;
     }
 
     /**
-     * 대기열이 가동 중인 전체 콘서트 식별자 목록을 반환합니다.
+     * 返回队列正在运行中的所有演唱会标识列表。
      */
     public Set<String> getActiveConcerts() {
         return redisTemplate.opsForSet().members(ACTIVE_CONCERTS_KEY);
     }
 
     /**
-     * 만료 시간(Score)이 지난 활성 상태 유저들을 일괄 삭제합니다.
+     * 批量删除已超过过期时间 (Score) 的活跃状态用户。
      */
     public void removeExpiredActiveUsers(String concertIdStr, long now) {
         String activeKey = "queue:concert:" + concertIdStr + ":active";
@@ -117,8 +117,8 @@ public class QueueRedisRepository {
     }
 
     /**
-     * 동시 접속 최대 허용 인원(Max Capacity) 설정값을 조회합니다.
-     * 설정값이 없을 경우 기본값인 5000명을 반환합니다.
+     * 查询最大并发允许人数 (Max Capacity) 的配置值。
+     * 若无配置值，则返回默认值 5000 人。
      */
     public long getMaxActiveConfig(String concertIdStr) {
         String maxActiveConfigKey = "queue:concert:" + concertIdStr + ":capacity";
@@ -128,8 +128,8 @@ public class QueueRedisRepository {
     }
 
     /**
-     * 현재 유효한 활성(ACTIVE) 상태 사용자의 만료 시각(Score)을 조회합니다.
-     * 존재하지 않거나 만료 시각이 경과한 경우 null을 반환하며, 키 멤버를 직접 삭제하지는 않습니다.
+     * 查询当前处于有效活跃 (ACTIVE) 状态用户的过期时间戳 (Score)。
+     * 若成员不存在或已过期则返回 null，不会直接删除该成员。
      */
     public Double getActiveUserScore(String concertIdStr, String userIdStr) {
         String activeKey = "queue:concert:" + concertIdStr + ":active";
@@ -140,8 +140,8 @@ public class QueueRedisRepository {
     }
 
     /**
-     * 결제 완료 등 비즈니스 목적을 달성한 유저를 활성열에서 즉시 퇴출합니다.
-     * 대기열의 병목을 해소하고 회전율을 극대화하기 위해 사용됩니다.
+     * 将已完成支付等业务目标的用户立即从活跃队列中移除。
+     * 用于缓解队列瓶颈并最大化流转率。
      */
     public void removeActiveUser(String concertIdStr, String userIdStr) {
         String activeKey = "queue:concert:" + concertIdStr + ":active";
@@ -149,7 +149,7 @@ public class QueueRedisRepository {
     }
 
     /**
-     * 특정 콘서트의 현재 대기 중인 유저 수(WAITING)를 조회합니다.
+     * 查询指定演唱会当前处于排队中 (WAITING) 的用户数。
      */
     public long getWaitingUserCount(String concertIdStr) {
         String waitingKey = "queue:concert:" + concertIdStr + ":waiting";
@@ -158,7 +158,7 @@ public class QueueRedisRepository {
     }
 
     /**
-     * 특정 콘서트의 현재 입장 완료된 유저 수(ACTIVE)를 조회합니다.
+     * 查询指定演唱会当前已准入 (ACTIVE) 的用户数。
      */
     public long getActiveUserCount(String concertIdStr) {
         String activeKey = "queue:concert:" + concertIdStr + ":active";

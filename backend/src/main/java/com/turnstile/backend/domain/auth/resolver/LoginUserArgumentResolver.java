@@ -10,7 +10,7 @@ import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.method.support.ModelAndViewContainer;
 
 /**
- * 컨트롤러 메서드 파라미터에 현재 로그인한 사용자 식별자를 주입하는 리졸버입니다.
+ * 将当前登录用户标识注入控制器方法参数的解析器。
  */
 @Component
 public class LoginUserArgumentResolver implements HandlerMethodArgumentResolver {
@@ -27,6 +27,6 @@ public class LoginUserArgumentResolver implements HandlerMethodArgumentResolver 
                                   NativeWebRequest webRequest, WebDataBinderFactory binderFactory) {
         HttpServletRequest request = (HttpServletRequest) webRequest.getNativeRequest();
 
-        return request.getAttribute("userId"); // Interceptor에서 request에 저장한 userId 반환
+        return request.getAttribute("userId"); // 返回拦截器存入 request 的 userId
     }
 }

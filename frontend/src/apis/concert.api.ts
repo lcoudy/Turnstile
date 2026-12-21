@@ -26,7 +26,7 @@ export interface SeatListResponse {
 }
 
 /**
- * 전체 콘서트 목록 조회 (Redis 캐싱 활용 대상)
+ * 查询全部演唱会列表（Redis 缓存命中目标）
  */
 export const getConcerts = async (): Promise<ConcertResponse[]> => {
   const response = await apiClient.get("/concerts");
@@ -34,7 +34,7 @@ export const getConcerts = async (): Promise<ConcertResponse[]> => {
 };
 
 /**
- * 특정 콘서트의 예매 회차 목록 조회
+ * 查询指定演唱会的演出场次列表
  */
 export const getConcertSchedules = async (concertId: number): Promise<ConcertScheduleResponse[]> => {
   const response = await apiClient.get(`/concerts/${concertId}/schedules`);
@@ -42,7 +42,7 @@ export const getConcertSchedules = async (concertId: number): Promise<ConcertSch
 };
 
 /**
- * 회차별 좌석 상태 조회 (QUEUE 토큰 필요)
+ * 查询各场次座位状态（需要 QUEUE 令牌）
  */
 export const getSeats = async (scheduleId: number): Promise<SeatListResponse> => {
   const response = await apiClient.get(`/schedules/${scheduleId}/seats`);

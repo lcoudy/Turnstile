@@ -25,7 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * 결제 API 엔드포인트의 요청 수신 및 최종 응답 JSON 규격을 검증하는 테스트입니다.
+ * 验证支付 API 端点的请求接收及最终响应 JSON 规范的测试。
  */
 @WebMvcTest(PaymentController.class)
 class PaymentControllerTest {
@@ -45,15 +45,15 @@ class PaymentControllerTest {
     }
 
     @Test
-    @DisplayName("정상적인 결제 요청 시 200 OK와 함께 결제 완료 상세 정보를 반환해야 한다")
+    @DisplayName("发起正常支付请求时应返回 200 OK 及支付完成详情")
     void should_return_payment_response_on_success() throws Exception {
-        // given: 요청 및 예상 응답 데이터 세팅
+        // given: 设置请求及预期响应数据
         PaymentRequest request = new PaymentRequest("group-123", 150000L, 100L);
         PaymentResponse response = new PaymentResponse(1L, "PAID", LocalDateTime.now(), 50000L);
 
         given(paymentService.processPayment(any(Long.class), any(PaymentRequest.class))).willReturn(response);
 
-        // when & then: API 호출 및 JSON 응답 필드 검증
+        // when & then: 调用 API 并验证 JSON 响应字段
         mockMvc.perform(post("/api/v1/payments")
                         .requestAttr("paymentGroupId", "group-123")
                         .contentType(MediaType.APPLICATION_JSON)

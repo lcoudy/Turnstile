@@ -21,7 +21,7 @@ public class QueueMetrics {
     private final Set<String> registeredConcerts = ConcurrentHashMap.newKeySet();
 
     /**
-     * 10초마다 Redis를 확인하여 새롭게 열린 콘서트가 있다면 모니터링 지표에 동적으로 추가합니다.
+     * 每 10 秒检查一次 Redis，若发现新开放的演唱会则动态添加到监控指标中。
      */
     @Scheduled(fixedDelay = 10000)
     public void registerDynamicMetrics() {
@@ -31,7 +31,7 @@ public class QueueMetrics {
         }
 
         for (String concertId : activeConcerts) {
-            // 아직 모니터링에 등록되지 않은 새로운 콘서트라면 지표 측정기(Gauge) 부착
+            // 如果是尚未注册到监控的新演唱会，则绑定指标测量器 (Gauge)
             if (!registeredConcerts.contains(concertId)) {
 
                 Gauge.builder("turnstile.queue.waiting.users", queueRedisRepository,
